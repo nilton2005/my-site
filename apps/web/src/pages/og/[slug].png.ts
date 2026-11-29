@@ -1,7 +1,8 @@
 // Imagen para redes (1200 × 630) generada al compilar para cada artículo.
 // Se usa cuando el artículo no trae su propia `imagen` en el frontmatter. Si el artículo tiene escena
 // (src/lib/portadas.mjs), la escena ocupa el fondo y el título va encima, sobre el lado que la escena deja libre.
-import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
@@ -25,6 +26,34 @@ const FUENTES = [
   { name: "Mono", data: fuente("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff"), weight: 500 as const },
 ];
 
+// Caché entre compilaciones: cada imagen cuesta ~1 s (dos pasadas de resvg) y casi nunca cambia.
+// La clave junta todo lo que entra al dibujo: este archivo, las fuentes, el logo, la escena y los textos.
+// Si cambia cualquiera, la clave cambia y la imagen se vuelve a generar. Para forzarlo: borra la carpeta.
+const CACHE = join(process.cwd(), "node_modules", ".cache", "og");
+const BASE = createHash("sha256")
+  .update(readFileSync(join(process.cwd(), "src", "pages", "og", "[slug].png.ts")))
+  .update(LOGO)
+  .update(Buffer.concat(FUENTES.map((f) => f.data)))
+  .digest("hex");
+const leerCache = (clave: string) => {
+  try {
+    return readFileSync(join(CACHE, `${clave}.png`));
+  } catch {
+    return null;
+  }
+};
+const guardarCache = (clave: string, png: Uint8Array) => {
+  try {
+    mkdirSync(CACHE, { recursive: true });
+    const temporal = join(CACHE, `${clave}.${process.pid}.tmp`);
+    writeFileSync(temporal, png);
+    renameSync(temporal, join(CACHE, `${clave}.png`));
+  } catch {
+    // sin caché la compilación sigue igual, solo más lenta
+  }
+};
+const respuesta = (png: Uint8Array) => new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });
+
 export const getStaticPaths: GetStaticPaths = async () =>
   (await getArticulos()).map((articulo) => ({ params: { slug: articulo.id }, props: { articulo } }));
 
@@ -41,6 +70,13 @@ export const GET: APIRoute = async ({ props }) => {
   // Lleva incluido un velo a la izquierda para que el título se lea encima.
   const velo = `<defs><linearGradient id="velo"><stop offset="0.3" stop-color="${TINTA}"/><stop offset="0.62" stop-color="${TINTA}" stop-opacity="0"/></linearGradient></defs><rect width="1200" height="630" fill="url(#velo)"/>`;
   const escena = portadaCompleta(id, { p: BANANA, p2: "#8a8566", a: "#ffe27a" })?.replace(/^(<svg[^>]*>)/, `$1<rect width="1200" height="630" fill="${TINTA}"/>`).replace("</svg>", `${velo}</svg>`);
+  const minutos = minutosDeLectura(body);
+  const clave = createHash("sha256")
+    .update(JSON.stringify([BASE, escena ?? "", data.titulo, data.descripcion, data.serie ?? null, UI[data.idioma].nav.diario, UI[data.idioma].articulo.lectura, SITE.name, minutos]))
+    .digest("hex");
+  const guardada = leerCache(clave);
+  if (guardada) return respuesta(guardada);
+
   const fondo = escena && `data:image/png;base64,${Buffer.from(new Resvg(escena, { fitTo: { mode: "width", value: 1200 } }).render().asPng()).toString("base64")}`;
   const ancho = fondo ? 640 : 960;
   const serie = data.serie ? `${data.serie.nombre} · ${String(data.serie.orden).padStart(2, "0")}` : UI[data.idioma].nav.diario;
@@ -70,11 +106,12 @@ export const GET: APIRoute = async ({ props }) => {
       "div",
       { ...fila, height: 32, fontSize: 24, color: "#c9c4a8" },
       h("div", { alignItems: "center" }, h("div", { width: 12, height: 26, marginRight: 14, background: BANANA }), SITE.name),
-      h("div", { fontFamily: "Mono", fontSize: 22 }, `${minutosDeLectura(body)} ${UI[data.idioma].articulo.lectura}`),
+      h("div", { fontFamily: "Mono", fontSize: 22 }, `${minutos} ${UI[data.idioma].articulo.lectura}`),
     ),
   );
 
   const svg = await satori(arbol as never, { width: 1200, height: 630, fonts: FUENTES });
   const png = new Resvg(svg, { fitTo: { mode: "width", value: 1200 } }).render().asPng();
-  return new Response(new Uint8Array(png), { headers: { "Content-Type": "image/png" } });
+  guardarCache(clave, png);
+  return respuesta(png);
 };

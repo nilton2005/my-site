@@ -2,6 +2,19 @@
 // Canvas 2D sin librerías. Esqueleto con cinemática inversa (brazos), resortes (torso, piernas, pies) y
 // una cola con física Verlet. Se pausa fuera de pantalla, con la pestaña oculta o desde el botón de pausa;
 // con «reducir movimiento» se dibuja quieto. Sigue los tokens del tema (--particula, --particula-2, --brand, --accent).
+//
+// Ánimo (como una mascota): unos medidores suben con lo que hace el lector y bajan solos con el tiempo.
+//   cosquillas  3 toques rápidos en la panza, las axilas o los pies → se ríe (ojos ^ ^, boca abierta, patalea);
+//               si sigues, te aparta la mano
+//   mareo       muchas vueltas → ojos en espiral, lengua fuera y estrellas; si lo sigues girando, se suelta
+//               y queda colgado de la cola
+//   sueño       ~40 s sin que lo toquen → cierra los ojos, cabecea, «z»; el cursor lo despierta de un susto
+//   susto       el cursor pasa muy rápido → ojos redondos, orejas tiesas, encoge las piernas
+//   plátano     cuelga de la rama: arrástralo a su mano o a su boca y se lo come
+//   chocar      clic en su mano libre cuando te la está alcanzando
+//   memoria     si vuelves (más de 30 min después) te saluda; si la última vez lo mareaste, desconfía un rato
+//   la página   mira el enlace que señalas, se balancea con el scroll, se tapa los ojos al pasar a tema oscuro
+//   teclado     Enter: cosquillas · flechas: balanceo · B: plátano
 (() => {
   const canvas = document.querySelector("[data-mono]");
   if (!canvas) return;
@@ -73,10 +86,11 @@
   }
   for (const lado of ["ojoI", "ojoD"]) for (let i = 0; i <= 22; i++) {
     const t = (i / 22 - 0.5) * 0.3;
-    for (const g of [-0.018, 0, 0.018]) { agregar(t + g, t - g, lado); agregar(t + g, -t + g, lado); }
+    // k: posición a lo largo del trazo, fe: grosor, d: cuál de las dos diagonales (sirven para las otras formas)
+    for (const g of [-0.018, 0, 0.018]) { agregar(t + g, t - g, lado, 1, { k: i / 22, fe: g, d: 0 }); agregar(t + g, -t + g, lado, 1, { k: i / 22, fe: g, d: 1 }); }
   }
   for (const sx of [-1, 1]) for (let i = 0; i < 22; i++) { const a = rnd(0, TAU), r = rnd(0, 1); agregar(sx * 0.1 + Math.cos(a) * 0.055 * r, 0.17 + Math.sin(a) * 0.035 * r, "nariz"); }
-  for (let i = 0; i < 48; i++) { const t = i / 47; agregar(-0.42 + t * 0.84, 0.44 + Math.sin(t * Math.PI) * 0.06, "boca"); }
+  for (let i = 0; i < 48; i++) { const t = i / 47; agregar(-0.42 + t * 0.84, 0.44 + Math.sin(t * Math.PI) * 0.06, "boca", 1, { k: t }); }
   // Lengua en U suave + línea central como en el logo
   for (const g of [0, 0.02]) {
     const w = 0.155 - g;
@@ -211,6 +225,17 @@
   hoja(0.05, 0, -0.05, -0.5, 0.14);
   hoja(0.96, 0, 0.04, 0.35, 0.15);
 
+  // ======================= PLÁTANO (cuelga de la rama; se puede arrastrar hasta el mono) =======================
+  // Media luna en unidades propias; u va del tallo (0) a la punta (1): al comerlo desaparece desde la punta.
+  for (let i = 0; i <= 34; i++) {
+    const u = i / 34, a = -1.05 + u * 2.1, grosor = 0.12 + 0.2 * Math.sin(u * Math.PI);
+    for (const r of [1, 1 - grosor]) agregar(0, 0, "platano", 1, { u, ox: Math.sin(a) * r * 1.3, oy: 0.6 - Math.cos(a) * r });
+    if (i % 2 === 0 && i > 0 && i < 34) agregar(0, 0, "platano", 0.4, { u, ox: Math.sin(a) * (1 - grosor / 2) * 1.3, oy: 0.6 - Math.cos(a) * (1 - grosor / 2) });
+  }
+  for (let j = 1; j <= 6; j++) agregar(0, 0, "platano", 1, { u: 0, ox: Math.sin(-1.05) * 1.3 - j * 0.045, oy: 0.6 - Math.cos(-1.05) + j * 0.06 });
+  const TALLO = [Math.sin(-1.05) * 1.3 - 0.27, 0.6 - Math.cos(-1.05) + 0.36];
+  const PLATANO_COLGADO = -Math.PI / 2 - Math.atan2(TALLO[1], TALLO[0]); // giro que deja el tallo arriba
+
   const CABEZA = new Set(["contorno", "orejaI", "orejaD", "pelo", "cara", "relleno", "ojoI", "ojoD", "nariz", "boca", "lengua"]);
   const RASGOS = new Set(["ojoI", "ojoD", "nariz", "lengua", "boca"]);
   const CON_GLIFOS = new Set(["contorno", "pelo", "relleno", "torso"]);
@@ -245,6 +270,15 @@
     ],
     cola: null, // cadena Verlet en pantalla
   };
+  // Ánimo: pesos suaves (0 a 1) que mezclan las expresiones, y hasta qué segundo del reloj dura cada estado
+  const animo = { risa: 0, feliz: 0, mareo: 0, sueno: 0, susto: 0, sospecha: 0, tapar: 0, saludo: 0, cuelga: 0 };
+  const hasta = { risa: 0, feliz: 0, mareo: 0, susto: 0, sospecha: 0, tapar: 0, saludo: 0, cuelga: 0, apartar: 0 };
+  const memoria = { mareo: 0, quieto: 0, dormido: false, toques: [], temblor: 0, proxZ: 0, proxJa: 0, proxSusto: 0, saludoDesde: 0, mirando: null };
+  const efectos = []; // textos que flotan y se desvanecen: «ja», «z», «ñam», chispas
+  const plat = { modo: "rama", cx: 0, cy: 0, ang: PLATANO_COLGADO, progreso: 0, reaparece: 0, proxMordida: 0 };
+  const ingles = (document.documentElement.lang || "es").startsWith("en");
+  const TEXTO = ingles ? { risa: "ha", comer: "nom" } : { risa: "ja", comer: "ñam" };
+  const mezcla = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
   const esq = {}; // esqueleto del cuadro actual (coordenadas locales)
   let colores = {};
   const ondas = []; // ondas sutiles al hacer clic
@@ -274,22 +308,30 @@
   const comba = () => 3 + Math.abs(est.om) * 5 + est.golpe;
   const yRama = (x) => H * 0.12 + (x / W - 0.54) * H * 0.05 + Math.sin((x / W) * 5) * 4 + comba() * Math.exp(-(((x - pivoteX()) / (W * 0.28)) ** 2));
 
-  // Local → pantalla (péndulo alrededor de la mano) y al revés
+  // Local → pantalla (péndulo alrededor de la mano) y al revés. Colgado de la cola, el pivote pasa a la punta
+  // de la cola y el cuerpo da media vuelta.
+  // PUNTA se calcula cuando existe la forma de la cola: el pivote pasa a la punta de la cola estirada y el cuerpo
+  // da media vuelta, vertical y con la cabeza abajo.
+  let PUNTA = MANO;
+  const GIRO_COLGADO = Math.PI;
+  const pivoteLocal = () => (animo.cuelga < 0.001 ? MANO : mezcla(MANO, PUNTA, animo.cuelga));
+  const angulo = () => est.th + GIRO_COLGADO * animo.cuelga;
   const aPantalla = (x, y) => {
-    const px = pivoteX(), py = yRama(px);
-    const [rx, ry] = rot(x - MANO[0], y - MANO[1], 0, 0, est.th);
+    const px = pivoteX(), py = yRama(px), [ax, ay] = pivoteLocal();
+    const [rx, ry] = rot(x - ax, y - ay, 0, 0, angulo());
     return [px + rx * escala, py + ry * escala];
   };
   const aLocal = (sx, sy) => {
-    const px = pivoteX(), py = yRama(px);
-    const [rx, ry] = rot((sx - px) / escala, (sy - py) / escala, 0, 0, -est.th);
-    return [rx + MANO[0], ry + MANO[1]];
+    const px = pivoteX(), py = yRama(px), [ax, ay] = pivoteLocal();
+    const [rx, ry] = rot((sx - px) / escala, (sy - py) / escala, 0, 0, -angulo());
+    return [rx + ax, ry + ay];
   };
   // Torso: se inclina alrededor del cuello y respira suavemente
   const enTorso = (x, y) => {
     const sx = 1 + 0.02 * Math.sin(est.respira) + 0.025 * Math.min(1, Math.abs(est.om)), sy = 2 - sx;
     const dx = (x - CUELLO[0]) * sx, dy = (y - CUELLO[1]) * sy;
-    return rot(CUELLO[0] + dx, CUELLO[1] + dy, CUELLO[0], CUELLO[1], est.incl);
+    const [rx, ry] = rot(CUELLO[0] + dx, CUELLO[1] + dy, CUELLO[0], CUELLO[1], est.incl);
+    return [rx + memoria.temblor, ry]; // temblor: la risa sacude el cuerpo
   };
   // Cinemática inversa de dos huesos; signo elige hacia dónde dobla el codo
   function ik(a, b, l1, l2, signo) {
@@ -330,6 +372,15 @@
       const alc = [hI[0] + (dx / d) * max, hI[1] + (dy / d) * max];
       objetivo = [reposo[0] + (alc[0] - reposo[0]) * est.alcance, reposo[1] + (alc[1] - reposo[1]) * est.alcance];
     }
+    if (t < hasta.apartar && raton.dentro) {
+      // ya basta de cosquillas: estira la mano hacia la tuya
+      const dx = raton.lx - hI[0], dy = raton.ly - hI[1], d = Math.hypot(dx, dy) || 1, max = Math.min(d, 1.36);
+      objetivo = [hI[0] + (dx / d) * max, hI[1] + (dy / d) * max];
+    }
+    // saluda al lado de la cabeza (dentro de ella la mano quedaría oculta)
+    if (animo.saludo > 0.01) objetivo = mezcla(objetivo, [-1.22 + Math.sin(t * 9) * 0.12, 0.55 + Math.cos(t * 9) * 0.08], animo.saludo);
+    if (animo.tapar > 0.01) objetivo = mezcla(objetivo, [-0.26, -0.06], animo.tapar);
+    if (plat.modo === "comiendo") objetivo = [-0.5, 0.62 + Math.sin(t * 10) * 0.03]; // en la comisura, para que se vea el plátano
     esq.cerca = cerca; esq.objetivoI = objetivo;
     const [codoI, munecaI] = ik(hI, est.manoI, 0.72, 0.68, 1);
     esq.codoI = codoI; esq.munecaI = munecaI;
@@ -362,18 +413,22 @@
 
   // ======================= COLA (Verlet en pantalla + rizo cerrado y suave) =======================
   const N_COLA = 24, L_COLA = 0.088;
-  function formaCola(t) {
+  // estirar: colgado de la cola, el rizo se abre para que el cuerpo quede lejos de la rama
+  function colaLocal(t, estirar = animo.cuelga) {
     const pts = [enTorso(...BASE_COLA)];
-    let ang = 0.72 + est.incl * 0.7;
+    // colgado, la cola baja recta y solo la punta conserva el rizo, que se engancha en la rama
+    let ang = 0.72 + (Math.PI / 2 - 0.72) * estirar + est.incl * 0.7;
     for (let i = 1; i < N_COLA; i++) {
       const k = i / (N_COLA - 1);
       const rizo = k < 0.5 ? 0.092 + 0.04 * k : 0.095 + 0.34 * ((k - 0.48) / 0.52) ** 1.55;
-      ang -= rizo + Math.sin(t * 1.45 + i * 0.36) * 0.026 + Math.sin(t * 0.7 + i * 0.18) * 0.016;
+      ang -= (rizo + Math.sin(t * 1.45 + i * 0.36) * 0.026 + Math.sin(t * 0.7 + i * 0.18) * 0.016) * (k < 0.7 ? 1 - estirar : 1);
       const prev = pts[i - 1];
       pts.push([prev[0] + Math.cos(ang) * L_COLA, prev[1] + Math.sin(ang) * L_COLA]);
     }
-    return pts.map((q) => aPantalla(...q));
+    return pts;
   }
+  const formaCola = (t) => colaLocal(t).map((q) => aPantalla(...q));
+  PUNTA = colaLocal(0, 1)[N_COLA - 1];
   function fisicaCola(t) {
     const reposo = formaCola(t);
     if (!est.cola) est.cola = reposo.map(([x, y]) => ({ x, y, px: x, py: y }));
@@ -395,6 +450,7 @@
       if (i === 1) { b.x -= dx * dif; b.y -= dy * dif; }
       else { a.x += dx * dif * 0.5; a.y += dy * dif * 0.5; b.x -= dx * dif * 0.5; b.y -= dy * dif * 0.5; }
     }
+    if (animo.cuelga > 0.5) { const u = c[N_COLA - 1]; u.x = u.px = reposo[N_COLA - 1][0]; u.y = u.py = reposo[N_COLA - 1][1]; }
   }
   function tangenteCola(i) {
     const c = est.cola;
@@ -418,6 +474,57 @@
     return [ult.x + (tx * ca - ty * sa) * radio, ult.y + (ty * ca + tx * sa) * radio];
   }
 
+  // ======================= EXPRESIONES =======================
+  // Cada expresión es otra forma para las mismas partículas; se mezclan según los pesos del ánimo.
+  function formaOjo(p, ex, ey, t, lado) {
+    const wr = Math.max(animo.risa, animo.feliz), wm = animo.mareo, ws = animo.sueno, wo = animo.susto;
+    const total = wr + wm + ws + wo;
+    if (total < 0.001) return [ex, ey];
+    const n = Math.max(1, total);
+    let x = ex * Math.max(0, 1 - total), y = ey * Math.max(0, 1 - total);
+    const media = p.d === 0 ? (p.k - 1) * 0.15 : p.k * 0.15; // cada diagonal hace una mitad
+    const s = (p.d * 23 + p.k * 22) / 45; // recorrido continuo por todas las partículas del ojo
+    if (wr) { x += (media * wr) / n; y += ((0.03 - (0.15 - Math.abs(media)) * 0.7 + p.fe) * wr) / n; } // ^ ^
+    if (wm) { const r = 0.02 + s * 0.15 + p.fe * 0.5, a = s * 5 * Math.PI + t * 7 * lado; x += (Math.cos(a) * r * wm) / n; y += (Math.sin(a) * r * wm) / n; } // espiral
+    if (ws) { x += (media * ws) / n; y += (((0.0225 - media * media) * 2.4 + p.fe * 0.6) * ws) / n; } // cerrados
+    if (wo) { const a = s * TAU, r = 0.155 + p.fe; x += (Math.cos(a) * r * wo) / n; y += (Math.sin(a) * r * wo) / n; } // redondos
+    return [x, y];
+  }
+  function formaBoca(p, x, y, t) {
+    const wr = animo.risa, wf = animo.feliz * (1 - animo.risa), wm = animo.mareo, wo = animo.susto, ws = animo.sueno;
+    const total = wr + wf + wm + wo + ws;
+    if (total < 0.001) return [x, y];
+    const n = Math.max(1, total), k = p.k, bx = -0.42 + k * 0.84;
+    let rx = x * Math.max(0, 1 - total), ry = y * Math.max(0, 1 - total);
+    const sumar = (w, px, py) => { rx += (px * w) / n; ry += (py * w) / n; };
+    if (wr) { const u = k < 0.5 ? k * 2 : (k - 0.5) * 2; sumar(wr, k < 0.5 ? -0.34 + u * 0.68 : 0.34 - u * 0.68, k < 0.5 ? 0.43 : 0.43 + Math.sin(u * Math.PI) * 0.24); } // D abierta
+    if (wf) sumar(wf, bx, 0.42 + Math.sin(k * Math.PI) * 0.13); // sonrisa grande
+    if (wm) sumar(wm, bx * 0.9, 0.47 + Math.sin(k * 4 * Math.PI + t * 5) * 0.035); // ondulada
+    if (wo) sumar(wo, Math.cos(k * TAU) * 0.1, 0.5 + Math.sin(k * TAU) * 0.075); // «o»
+    if (ws) sumar(ws, bx * 0.45, 0.47 + Math.sin(k * Math.PI) * 0.02); // pequeña
+    return [rx, ry];
+  }
+  function ubicarPlatano(t) {
+    const e = escala * 0.2;
+    if (plat.modo === "rama") {
+      const bx = W * 0.83;
+      plat.ang = PLATANO_COLGADO + Math.sin(t * 1.3) * 0.12;
+      const [sx, sy] = rot(TALLO[0], TALLO[1], 0, 0, plat.ang);
+      plat.cx = bx - sx * e; plat.cy = yRama(bx) - sy * e;
+    } else if (plat.modo === "arrastre") {
+      plat.cx = raton.x; plat.cy = raton.y; plat.ang = PLATANO_COLGADO + clamp(raton.dx * 0.03, -0.6, 0.6);
+    } else if (plat.modo === "comiendo") {
+      [plat.cx, plat.cy] = aPantalla(...esq.enManoI(0.18, 0));
+      plat.ang = angulo() + 0.4;
+    }
+  }
+  function posPlatano(p) {
+    if (plat.modo === "oculto" || (plat.modo === "comiendo" && p.u > 1 - plat.progreso)) { p.oculto = true; return [p.x, p.y]; }
+    const e = escala * 0.2, [rx, ry] = rot(p.ox, p.oy, 0, 0, plat.ang);
+    return [plat.cx + rx * e, plat.cy + ry * e];
+  }
+  const flotar = (txt, x, y, extra = {}) => efectos.push({ txt, x, y, vx: rnd(-18, 18), vy: -34, vida: 1.6, max: 1.6, tam: Math.max(11, escala * 0.13), color: "brand", ...extra });
+
   // ======================= DÓNDE VA CADA PARTÍCULA =======================
   function destino(p, t) {
     p.oculto = false;
@@ -428,12 +535,13 @@
       const sx = bx + (p.ox + viento) * escala;
       const sy = yRama(bx) + (p.oy + viento * 0.45) * escala;
       // Ocultar el tramo de rama que queda detrás de los dedos agarrados para dar profundidad
-      if (g === "rama") {
+      if (g === "rama" && animo.cuelga < 0.5) {
         const px = pivoteX(), py = yRama(px);
         if (Math.abs(sx - px) < 0.165 * escala && sy > py - 0.1 * escala && sy < py + 0.095 * escala) p.oculto = true;
       }
       return [sx, sy];
     }
+    if (g === "platano") return posPlatano(p);
     if (g === "cola") return enCola(p.u, p.lado, p.ancho);
     if (g === "colaPunta") return enColaPunta(p.a);
     let x = p.hx, y = p.hy;
@@ -442,18 +550,25 @@
         const c = g === "ojoI" ? ojosZona[0] : ojosZona[1];
         const gi = est.reinicio > 0 ? Math.sin(est.reinicio * Math.PI) * Math.PI * 0.75 : 0;
         const cg = Math.cos(gi), sg = Math.sin(gi);
-        const ex = x * cg - y * sg, ey = (x * sg + y * cg) * (1 - est.parpadeo * 0.88);
-        x = c.x + ex + est.mirarX * 0.09; y = c.y + ey + est.mirarY * 0.07;
+        const parpado = Math.max(est.parpadeo, animo.tapar) * 0.88;
+        let ex = x * cg - y * sg, ey = (x * sg + y * cg) * (1 - parpado) * (1 - 0.62 * animo.sospecha);
+        [ex, ey] = formaOjo(p, ex, ey, t, g === "ojoI" ? 1 : -1);
+        x = c.x + ex + est.mirarX * 0.09 * (1 - animo.sueno); y = c.y + ey + est.mirarY * 0.07 * (1 - animo.sueno);
       } else if (g === "lengua") {
         const fuera = 0.72 + est.lengua * 0.4;
         y = 0.48 + (y - 0.48) * fuera + Math.sin(t * 6 + y * 8) * 0.012 * est.lengua;
         x += Math.sin(t * 3) * 0.018 * est.lengua;
-      } else if (g === "nariz" || g === "boca" || g === "relleno") {
+      } else if (g === "boca") {
+        [x, y] = formaBoca(p, x, y, t);
+        x += est.mirarX * 0.03; y += est.mirarY * 0.02;
+      } else if (g === "nariz" || g === "relleno") {
         x += est.mirarX * 0.03; y += est.mirarY * 0.02;
       } else if (g === "orejaI" || g === "orejaD") {
-        y += Math.sin(t * 2.2 + (g === "orejaI" ? 0 : 1.3)) * 0.012;
+        y += Math.sin(t * 2.2 + (g === "orejaI" ? 0 : 1.3)) * 0.012 - animo.susto * 0.07 + animo.sueno * 0.035; // tiesas del susto, caídas de sueño
       }
-      [x, y] = rot(x, y, 0, 0.85, est.giro + est.ladeo - est.th * 0.45 + est.incl * 0.4);
+      // seno del ángulo y no el ángulo: tras varias vueltas completas la cabeza vuelve a su sitio
+      x += memoria.temblor;
+      [x, y] = rot(x, y, 0, 0.85, est.giro + est.ladeo - Math.sin(est.th) * 0.45 + est.incl * 0.4);
       return aPantalla(x, y);
     }
     if (g === "torso" || g === "panza") [x, y] = enTorso(x, y);
@@ -529,7 +644,8 @@
         [x, y] = esq.enManoI(cx + Math.cos(pa) * d.w1, cy + Math.sin(pa) * d.w1);
       }
     }
-    if (tapaCabeza(x, y) && g !== "dedoD" && g !== "palmaD" && g !== "pulgarD") p.oculto = true;
+    const manoDelante = (animo.tapar > 0.3 || plat.modo === "comiendo") && (g === "palmaI" || g === "dedoI" || g === "brazoI");
+    if (tapaCabeza(x, y) && g !== "dedoD" && g !== "palmaD" && g !== "pulgarD" && !manoDelante) p.oculto = true;
     return aPantalla(x, y);
   }
 
@@ -541,38 +657,61 @@
     if (raton.dentro) [raton.lx, raton.ly] = aLocal(raton.x, raton.y);
 
     const [mx, my] = aPantalla(0, 0.6);
-    const objX = raton.dentro ? clamp((raton.x - mx) / (W * 0.4), -1, 1) : Math.sin(t * 0.4) * 0.3;
-    const objY = raton.dentro ? clamp((raton.y - my) / (H * 0.4), -1, 1) : Math.cos(t * 0.3) * 0.2;
+    let objX = raton.dentro ? clamp((raton.x - mx) / (W * 0.4), -1, 1) : Math.sin(t * 0.4) * 0.3;
+    let objY = raton.dentro ? clamp((raton.y - my) / (H * 0.4), -1, 1) : Math.cos(t * 0.3) * 0.2;
+    if (!raton.dentro && memoria.mirando?.isConnected) {
+      // mira el enlace o botón que señala el lector fuera del lienzo
+      const r = memoria.mirando.getBoundingClientRect(), c = canvas.getBoundingClientRect();
+      objX = clamp((r.left + r.width / 2 - c.left - mx) / (W * 0.4), -1, 1);
+      objY = clamp((r.top + r.height / 2 - c.top - my) / (H * 0.4), -1, 1);
+    }
+    if (plat.modo === "comiendo") { objX = -0.2; objY = 0.4; }
+    objX *= 1 - animo.sueno; objY *= 1 - animo.sueno;
     est.mirarX += (objX - est.mirarX) * suave(dt, 5); est.mirarY += (objY - est.mirarY) * suave(dt, 5);
-    est.giro += (objX * 0.22 - est.giro) * suave(dt, 2.5);
-    est.respira += dt * 1.6;
+    est.giro += (objX * 0.22 + Math.sin(t * 3.1) * 0.28 * animo.mareo - est.giro) * suave(dt, 2.5); // mareado: la cabeza bambolea
+    est.respira += dt * 1.6 * (1 - 0.6 * animo.sueno);
 
     // Péndulo
-    let impulso = raton.dentro ? 0 : 0.1 * Math.sin(t * 2.4);
-    if (raton.dentro && Math.hypot(raton.x - mx, raton.y - my) < escala * 3) impulso += clamp(raton.dx, -40, 40) * 0.06;
-    est.alfa = -6.5 * Math.sin(est.th) - 0.45 * est.om + impulso;
-    est.om += est.alfa * dt; est.th += est.om * dt;
+    let impulso = raton.dentro ? 0 : 0.1 * Math.sin(t * 2.4) * (1 - 0.8 * animo.sueno);
+    if (raton.dentro && plat.modo !== "arrastre" && Math.hypot(raton.x - mx, raton.y - my) < escala * 3) impulso += clamp(raton.dx, -40, 40) * 0.06;
+    // roce del aire (crece con la velocidad) y, colgado de la cola, casi no se balancea
+    est.alfa = -6.5 * Math.sin(est.th) - 0.45 * est.om - 0.05 * est.om * Math.abs(est.om) - 2 * est.om * animo.cuelga + impulso;
+    est.om = clamp(est.om + est.alfa * dt, -10, 10); est.th += est.om * dt;
     est.golpe *= Math.exp(-dt * 4);
+    // Vueltas completas: el ángulo vuelve a (-π, π] y cada vuelta suma mareo
+    if (Math.abs(est.th) > Math.PI) { est.th -= Math.sign(est.th) * TAU; memoria.mareo += 0.45; }
+    memoria.mareo = clamp(memoria.mareo + Math.max(0, Math.abs(est.om) - 2.5) * dt * 0.35 - dt * 0.1, 0, 3);
+    if (memoria.mareo > 1 && t >= hasta.mareo) {
+      hasta.mareo = t + 6;
+      datos.mareos += 1; guardarDatos();
+    } else if (t < hasta.mareo && memoria.mareo > 2.2 && t >= hasta.cuelga) {
+      // lo siguen girando estando mareado: se suelta y queda colgado de la cola
+      hasta.cuelga = t + 7; hasta.mareo = t + 8; memoria.mareo = 1.2;
+    }
 
     // Torso: se inclina hacia el cursor (resorte con inercia) y contra el balanceo
-    const inclObj = raton.dentro ? clamp(raton.lx * 0.07, -0.18, 0.18) : Math.sin(t * 0.7) * 0.05;
+    let inclObj = raton.dentro ? clamp(raton.lx * 0.07, -0.18, 0.18) : Math.sin(t * 0.7) * 0.05;
+    if (animo.sospecha > 0.05) inclObj = -Math.sign(raton.lx || 1) * 0.16 * animo.sospecha; // desconfía: se aparta
     const inclA = (inclObj - est.incl) * 14 - est.inclV * 4.5 - est.alfa * 0.02;
     est.inclV += inclA * dt; est.incl += est.inclV * dt;
 
     // Agarre: más fuerte cuanto más rápido se balancea; respira un poco
-    est.agarre += (clamp(0.55 + Math.abs(est.om) * 0.6, 0, 1) + Math.sin(t * 0.8) * 0.08 - est.agarre) * suave(dt, 4);
+    est.agarre += (clamp(0.55 + Math.abs(est.om) * 0.6 + animo.susto, 0, 1) + Math.sin(t * 0.8) * 0.08 - est.agarre) * suave(dt, 4);
 
     // Brazo libre: interpolación suave hacia el objetivo
     armarEsqueleto(t);
     est.alcance += ((esq.cerca ? 1 : 0) - est.alcance) * suave(dt, esq.cerca ? 2.5 : 3.5);
-    est.manoI[0] += (esq.objetivoI[0] - est.manoI[0]) * suave(dt, 6);
-    est.manoI[1] += (esq.objetivoI[1] - est.manoI[1]) * suave(dt, 6);
+    const rapidez = t < hasta.apartar ? 12 : 6;
+    est.manoI[0] += (esq.objetivoI[0] - est.manoI[0]) * suave(dt, rapidez);
+    est.manoI[1] += (esq.objetivoI[1] - est.manoI[1]) * suave(dt, rapidez);
 
     // Piernas: cada una es un resorte con su rigidez y su fase (balanceo independiente)
     for (const [i, pg] of est.piernas.entries()) {
-      const empuje = -est.alfa * 0.05 - est.om * 0.35 - est.inclV * 0.4 + Math.sin(t * (1.1 + i * 0.35) + pg.fase) * 0.06;
-      pg.v1 += ((pg.r1 + empuje - pg.a1) * pg.k1 - pg.v1 * pg.c1) * dt; pg.a1 += pg.v1 * dt;
-      pg.v2 += ((pg.r2 - pg.a2) * pg.k2 - pg.v2 * 2.2 - pg.v1 * 4) * dt; pg.a2 += pg.v2 * dt;
+      // risa: patalea · susto: encoge las piernas
+      const empuje = -est.alfa * 0.05 - est.om * 0.35 - est.inclV * 0.4 + Math.sin(t * (1.1 + i * 0.35) + pg.fase) * 0.06 + Math.sin(t * 13 + i * 2.1) * 0.5 * animo.risa;
+      const lado = i === 0 ? 1 : -1, r1 = pg.r1 + lado * 0.55 * animo.susto, r2 = pg.r2 - lado * 0.7 * animo.susto;
+      pg.v1 += ((r1 + empuje - pg.a1) * pg.k1 - pg.v1 * pg.c1) * dt; pg.a1 += pg.v1 * dt;
+      pg.v2 += ((r2 - pg.a2) * pg.k2 - pg.v2 * 2.2 - pg.v1 * 4) * dt; pg.a2 += pg.v2 * dt;
       // Pie: reacciona con retraso a lo que hace el torso
       pg.vp += ((pg.rp - pg.pr) * 26 - pg.vp * 3.2 - est.inclV * 4 - est.om * 2.4 - pg.v2 * 1.8) * dt; pg.pr += pg.vp * dt;
     }
@@ -581,16 +720,19 @@
     if (est.proxParpadeo <= 0) { est.parpadeo = 1; est.proxParpadeo = rnd(2.5, 6); }
     est.parpadeo = Math.max(0, est.parpadeo - dt * 7);
     est.proxLengua -= dt;
-    const lenguaObj = est.proxLengua < 0 && est.proxLengua > -1.6 ? 1 : 0;
+    const lenguaObj = Math.max(est.proxLengua < 0 && est.proxLengua > -1.6 ? 1 : 0, animo.mareo > 0.5 ? 1 : 0, animo.risa > 0.5 ? 0.7 : 0);
     if (est.proxLengua < -1.6) est.proxLengua = rnd(4, 9);
     est.lengua += (lenguaObj - est.lengua) * suave(dt, 6);
     est.proxLadeo -= dt;
     if (est.proxLadeo <= 0) { est.proxLadeo = rnd(3, 7); est.ladeoObj = raton.dentro ? 0 : rnd(-0.18, 0.18); }
+    if (memoria.dormido) est.ladeoObj = 0.24; // dormido, la cabeza se le cae a un lado
     est.ladeo += (est.ladeoObj - est.ladeo) * suave(dt, 1.5);
     est.reinicio = Math.max(0, est.reinicio - dt * 1.2);
+    animar(dt, t);
 
     armarEsqueleto(t);
     fisicaCola(t);
+    ubicarPlatano(t);
 
     const rRep = Math.min(W, H) * 0.11, rapido = raton.vel > 1400;
     for (const p of ps) {
@@ -613,6 +755,53 @@
     for (let i = ondas.length - 1; i >= 0; i--) {
       ondas[i].p += dt * 2.1;
       if (ondas[i].p >= 1) ondas.splice(i, 1);
+    }
+    for (let i = efectos.length - 1; i >= 0; i--) {
+      const f = efectos[i];
+      f.x += f.vx * dt; f.y += f.vy * dt; f.vida -= dt;
+      if (f.vida <= 0) efectos.splice(i, 1);
+    }
+  }
+
+  // ======================= ÁNIMO =======================
+  function animar(dt, t) {
+    // Sueño: sin nadie cerca durante ~40 s
+    memoria.quieto += raton.dentro || plat.modo === "comiendo" ? 0 : dt;
+    if (!memoria.dormido && memoria.quieto > 40) memoria.dormido = true;
+    // Susto: el cursor pasa muy rápido cerca de él
+    const [mx, my] = aPantalla(0, 0.6);
+    if (raton.dentro && raton.vel > 1400 && t > memoria.proxSusto && Math.hypot(raton.x - mx, raton.y - my) < escala * 2.6) {
+      hasta.susto = t + 1.1; memoria.proxSusto = t + 4;
+    }
+    const activo = {
+      risa: t < hasta.risa, feliz: t < hasta.feliz, mareo: t < hasta.mareo, susto: t < hasta.susto, sospecha: t < hasta.sospecha,
+      tapar: t < hasta.tapar, saludo: t > memoria.saludoDesde && t < hasta.saludo, cuelga: t < hasta.cuelga, sueno: memoria.dormido,
+    };
+    for (const k in animo) animo[k] += ((activo[k] ? 1 : 0) - animo[k]) * suave(dt, k === "cuelga" ? 2.2 : k === "sueno" ? 1.5 : 6);
+    memoria.temblor = Math.sin(t * 42) * 0.028 * animo.risa;
+    if (animo.tapar > 0.5) est.parpadeo = 1;
+
+    // Lo que flota: «ja» al reír, «z» al dormir
+    const [bx, by] = aPantalla(0, 0.55);
+    if (animo.risa > 0.6 && t > memoria.proxJa) { memoria.proxJa = t + rnd(0.28, 0.45); flotar(TEXTO.risa, bx + rnd(-0.5, 0.5) * escala, by); }
+    if (animo.sueno > 0.8 && t > memoria.proxZ) {
+      memoria.proxZ = t + 1.3;
+      const [zx, zy] = aPantalla(0.75, -0.95);
+      flotar("z", zx, zy, { vx: 10, vy: -22, vida: 2.6, max: 2.6, tam: Math.max(10, escala * 0.11), color: "accent" });
+    }
+
+    // Plátano: se come en mordidas; al rato vuelve a crecer en la rama
+    if (plat.modo === "comiendo") {
+      plat.progreso += dt / 2.6;
+      if (t > plat.proxMordida) { plat.proxMordida = t + 0.65; flotar(TEXTO.comer, bx + escala * 0.3, by - escala * 0.1); }
+      if (plat.progreso >= 1) {
+        plat.modo = "oculto"; plat.reaparece = t + 20;
+        hasta.feliz = t + 4; est.proxLengua = -0.2;
+      }
+    } else if (plat.modo === "oculto" && t > plat.reaparece) {
+      plat.modo = "rama"; plat.progreso = 0;
+      ubicarPlatano(t);
+      for (const p of ps) if (p.grupo === "platano") { p.x = plat.cx + rnd(-0.4, 0.4) * escala; p.y = plat.cy - escala * rnd(0.6, 1.2); p.vx = p.vy = 0; }
     }
   }
 
@@ -639,6 +828,7 @@
       if (p.oculto) continue;
       const vel = Math.min(1, Math.hypot(p.vx, p.vy) / 11);
       if (p.grupo === "rama") ctx.fillStyle = colores.p2;
+      else if (p.grupo === "platano") ctx.fillStyle = colores.brand;
       else if (p.grupo === "lengua" || (impulsoActivo && (p.grupo === "ojoI" || p.grupo === "ojoD"))) ctx.fillStyle = colores.accent;
       else if (vel > 0.52) ctx.fillStyle = colores.brand;
       else ctx.fillStyle = colores.p;
@@ -646,7 +836,36 @@
       if (p.glifo) ctx.fillText(p.glifo, p.x, p.y);
       else ctx.fillRect(p.x - p.tam / 2, p.y - p.tam / 2, p.tam, p.tam);
     }
+    for (const f of efectos) {
+      ctx.globalAlpha = clamp((f.vida / f.max) * 1.6, 0, 1) * 0.9;
+      ctx.fillStyle = f.color === "accent" ? colores.accent : colores.brand;
+      ctx.font = `700 ${f.tam}px ui-monospace, Consolas, monospace`;
+      ctx.fillText(f.txt, f.x, f.y);
+    }
+    if (animo.mareo > 0.05) {
+      // tres estrellas dando vueltas alrededor de la cabeza
+      const [cx, cy] = aPantalla(0, -1.15);
+      ctx.fillStyle = colores.brand;
+      ctx.font = `700 ${Math.max(12, escala * 0.16)}px ui-monospace, Consolas, monospace`;
+      for (let i = 0; i < 3; i++) {
+        const a = reloj * 3.2 + (i * TAU) / 3;
+        ctx.globalAlpha = animo.mareo * (0.55 + 0.45 * Math.sin(a));
+        ctx.fillText("*", cx + Math.cos(a) * escala * 0.9, cy + Math.sin(a) * escala * 0.22);
+      }
+    }
     ctx.globalAlpha = 1;
+  }
+
+  // ======================= MEMORIA (solo en este navegador) =======================
+  const datos = { visitas: 0, ultima: 0, mareos: 0 };
+  try { Object.assign(datos, JSON.parse(localStorage.getItem("mono") || "{}")); } catch {}
+  const guardarDatos = () => { try { localStorage.setItem("mono", JSON.stringify(datos)); } catch {} };
+  {
+    const ahora = Date.now(), volviste = datos.visitas > 0 && ahora - datos.ultima > 30 * 60 * 1000;
+    if (datos.mareos >= 2) hasta.sospecha = 7; // la última vez lo mareaste: desconfía un rato
+    else if (volviste) { memoria.saludoDesde = 1.2; hasta.saludo = 4.4; } // te reconoce y te saluda
+    datos.visitas += 1; datos.ultima = ahora; datos.mareos = 0;
+    guardarDatos();
   }
 
   // ======================= BUCLE =======================
@@ -706,7 +925,44 @@
 
   // ======================= ENTRADA =======================
   const posicion = (e) => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const despertar = () => {
+    memoria.quieto = 0;
+    if (memoria.dormido) { memoria.dormido = false; hasta.susto = reloj + 1.1; memoria.proxSusto = reloj + 4; }
+  };
+  // Zonas con cosquillas, en coordenadas locales del cuerpo
+  function zonaSensible(lx, ly) {
+    if (dentroElipse(lx, ly, { x: 0, y: 1.72, rx: 0.42, ry: 0.46 })) return "panza";
+    for (const h of [HOMBRO_I, HOMBRO_D]) if (Math.hypot(lx - h[0], ly - h[1] - 0.16) < 0.28) return "axila";
+    for (const pg of esq.piernas ?? []) if (Math.hypot(lx - pg.tob[0], ly - pg.tob[1]) < 0.34) return "pie";
+    return null;
+  }
+  function cosquillas(x, y) {
+    memoria.toques = memoria.toques.filter((r) => reloj - r < 1.5);
+    memoria.toques.push(reloj);
+    if (memoria.toques.length >= 3) hasta.risa = Math.max(hasta.risa, reloj + 2.6);
+    if (memoria.toques.length >= 7) hasta.apartar = reloj + 1.4; // ya basta
+    est.om += rnd(-0.25, 0.25);
+    for (const p of ps) {
+      const ex = p.x - x, ey = p.y - y, d = Math.hypot(ex, ey) || 1, f = 6 * Math.exp(-d / (escala * 0.5));
+      p.vx += (ex / d) * f; p.vy += (ey / d) * f;
+    }
+    ondas.push({ x, y, p: 0.35 });
+  }
+  function chocar(x, y) {
+    ondas.push({ x, y, p: 0 });
+    hasta.feliz = reloj + 2.2;
+    est.manoI = mezcla(est.manoI, esq.hombroI, 0.45);
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; flotar("*", x, y, { vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, vida: 0.7, max: 0.7 }); }
+  }
+  function soltarPlatano() {
+    const [hx, hy] = aPantalla(...esq.munecaI), [bx, by] = aPantalla(0, 0.55);
+    const cerca = Math.min(Math.hypot(plat.cx - hx, plat.cy - hy), Math.hypot(plat.cx - bx, plat.cy - by)) < escala * 0.85;
+    plat.modo = cerca ? "comiendo" : "rama";
+    plat.progreso = 0; plat.proxMordida = reloj + 0.5;
+  }
+
   canvas.addEventListener("pointermove", (e) => {
+    despertar();
     const [x, y] = posicion(e);
     if (!raton.dentro) { raton.px = x; raton.py = y; }
     raton.x = x; raton.y = y; raton.dentro = true;
@@ -714,6 +970,20 @@
   canvas.addEventListener("pointerleave", () => { raton.dentro = false; raton.x = raton.y = -9999; });
   canvas.addEventListener("pointerdown", (e) => {
     const [x, y] = posicion(e);
+    if (pausadoPorUsuario) { estatico(); return; }
+    despertar();
+    // 1. el plátano: se agarra y se arrastra
+    if (plat.modo === "rama" && Math.hypot(x - plat.cx, y - plat.cy) < escala * 0.38) {
+      plat.modo = "arrastre";
+      canvas.setPointerCapture?.(e.pointerId);
+      return;
+    }
+    // 2. su mano libre, si te la está alcanzando: choca esos cinco
+    const [hx, hy] = aPantalla(...esq.munecaI);
+    if (est.alcance > 0.45 && Math.hypot(x - hx, y - hy) < escala * 0.45) { chocar(x, y); return; }
+    // 3. panza, axilas o pies: cosquillas
+    if (zonaSensible(...aLocal(x, y))) { cosquillas(x, y); return; }
+    // 4. cualquier otra parte: el empujón de siempre
     for (const p of ps) {
       const ex = p.x - x, ey = p.y - y, d = Math.hypot(ex, ey) || 1, f = 22 * Math.exp(-d / (escala * 1.6));
       p.vx += (ex / d) * f; p.vy += (ey / d) * f;
@@ -725,8 +995,40 @@
     else estatico();
   });
 
-  // El botón de tema del sitio cambia data-theme en <html>: releer los colores
-  new MutationObserver(() => { leerColores(); if (pausadoPorUsuario) dibujar(false); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  canvas.addEventListener("pointerup", () => { if (plat.modo === "arrastre") soltarPlatano(); });
+  canvas.addEventListener("pointercancel", () => { if (plat.modo === "arrastre") plat.modo = "rama"; });
+
+  // Teclado: el lienzo recibe el foco
+  canvas.addEventListener("keydown", (e) => {
+    if (pausadoPorUsuario || e.altKey || e.ctrlKey || e.metaKey) return;
+    despertar();
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cosquillas(...aPantalla(0, 1.72)); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); est.om += e.key === "ArrowLeft" ? -0.9 : 0.9; }
+    else if ((e.key === "b" || e.key === "B") && plat.modo === "rama") { plat.modo = "comiendo"; plat.progreso = 0; plat.proxMordida = reloj + 0.5; }
+  });
+
+  // La página: mira el enlace o botón que señalas, y se balancea con el scroll
+  const contenedor = canvas.closest(".mono") ?? canvas;
+  document.addEventListener("pointerover", (e) => {
+    const el = e.target instanceof Element ? e.target.closest("a, button") : null;
+    memoria.mirando = el && !contenedor.contains(el) ? el : null;
+  });
+  let ultimoScroll = scrollY;
+  addEventListener("scroll", () => {
+    const d = scrollY - ultimoScroll;
+    ultimoScroll = scrollY;
+    if (visible && !pausadoPorUsuario && Math.abs(est.om) < 2) est.om += clamp(d * 0.003, -0.35, 0.35);
+  }, { passive: true });
+
+  // El botón de tema del sitio cambia data-theme en <html>: releer los colores; al pasar a oscuro se tapa los ojos
+  let eraOscuro = document.documentElement.dataset.theme === "dark";
+  new MutationObserver(() => {
+    leerColores();
+    const oscuro = document.documentElement.dataset.theme === "dark";
+    if (oscuro && !eraOscuro && !pausadoPorUsuario) hasta.tapar = reloj + 1.8;
+    eraOscuro = oscuro;
+    if (pausadoPorUsuario) dibujar(false);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   if (typeof ResizeObserver !== "undefined") {
     new ResizeObserver(() => { medir(); if (pausadoPorUsuario) estatico(); }).observe(canvas);
   } else {

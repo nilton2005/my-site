@@ -13,23 +13,24 @@ imagen: ./imagen.png
 imagenAlt: 'Isometric figure: a sheet with console.log("hola") comes out of the git hash-object machine stamped with the hash 84 72c73b5ad6…, on its way to the .git/objects/ cabinet'
 ---
 
-import DondeGuardaGit from "../../../components/figuras/DondeGuardaGit.astro";
 import Dato from "../../../components/Dato.astro";
 import Nota from "../../../components/Nota.astro";
+import LabCajones from "../../../components/labs/LabCajones.astro";
+import LabHuella from "../../../components/labs/LabHuella.astro";
 import Pausa from "../../../components/Pausa.astro";
 import { curiosos, historia, usos } from "./datos.ts";
 
 You run `git add hola.js` and the file "goes into" Git. But where, exactly? If you open the hidden `.git` folder you'll find an `objects/` directory full of two-character folders and files with 38-character names. Your code is in there, just not under the name you gave it.
 
-The short answer: **Git is a key-value database**. The value is the content of your file, and the key is a hash computed from that content. The figure shows the whole journey: press <kbd>Enter</kbd> or click the machine to run the sheet, and click the sheet to change a letter.
+The short answer: **Git is a key-value database**. The value is the content of your file, and the key is a hash computed from that content. Try it yourself in the lab below: save a file, a copy under another name and a version with one letter changed, and watch what happens to the fingerprint.
 
-<DondeGuardaGit idioma="en" />
+<LabHuella idioma="en" />
 
 ## 1. Git stores content, not files
 
 A file has two things: a **name** (`hola.js`) and **content** (`console.log("hola");` plus a newline: 21 bytes). Git stores them separately. The content goes into an object of type **blob**; the name is kept by another object, the *tree*, which we'll cover later in the series.
 
-That's why, in the figure, the `hola.js` sign stays on the table and only the sheet travels. The consequence is direct: if you copy the file under another name, Git computes exactly the same hash and stores nothing new.
+That's why, in the lab, the `hola.js` label stays on the table and only the sheet travels. The consequence is direct: if you copy the file under another name, Git computes exactly the same hash and stores nothing new.
 
 ```bash
 $ cp hola.js copia.js
@@ -62,10 +63,10 @@ $ printf 'blob 21\0console.log("hola");\n' | sha1sum
 
 ### What happens inside SHA-1
 
-Without getting into the math, the machine in the figure shows the real steps of the algorithm:
+Without getting into the math, these are the real steps of the algorithm:
 
 1. **Padding.** The message (8 header bytes + 21 content bytes = 29 bytes) is padded to a multiple of 64 bytes, that is, 512 bits. This one fits in a single block.
-2. **Rounds.** SHA-1 works with five 32-bit words (A–E on the board) and mixes them with the block over 80 rounds. The drum on top counts those rounds.
+2. **Rounds.** SHA-1 works with five 32-bit words (A to E) and mixes them with the block over 80 rounds.
 3. **Result.** When the block ends, the five words are added to the values they started from. Together they are 5 × 32 = 160 bits, which in hexadecimal are the 40 characters of the hash.
 
 Of all this, Git cares about two properties. First, it's **deterministic**: the same content gives the same hash on any computer, without anyone having to agree on it. Second, it has an **avalanche effect**: change a single letter and almost the entire hash changes:
@@ -91,12 +92,14 @@ $ ls .git/objects/84/
 72c73b5ad6a5727750f015fbff152a72ecea74
 ```
 
-The first two characters of the hash are the folder and the remaining 38 are the file name. There are 256 possible folders, from `00` to `ff`: instead of piling every object into a single folder, Git spreads them over 256. With 100,000 loose objects, that would be about 390 per folder. In the figure, it's the drawer in row 8, column 4. Does spreading really matter? In the sub-article that follows the pause, we measure it.
+The first two characters of the hash are the folder and the remaining 38 are the file name. There are 256 possible folders, from `00` to `ff`: instead of piling every object into a single folder, Git spreads them over 256. With 100,000 loose objects, that would be about 390 per folder. In the lab below, it's shelf 8, drawer 4. Does spreading really matter? In the sub-article that follows the pause, we measure it.
+
+<LabCajones idioma="en" />
 
 <Pausa
   pregunta="There are 256 folders. Who decides which one each object goes in? Does Git keep a count of how many files each folder has, to spread them evenly?"
   pistas={[
-    "Look at two hashes from the figure above: the one for hola.js and the one for the version with an H. Only one letter changed. Do the beginnings of the two look alike?",
+    "Look at two hashes from the first lab: the one for hola.js and the one for the version with an H. Only one letter changed. Do the beginnings of the two look alike?",
     "How many different values can two hexadecimal characters have? Work it out before you continue.",
     "Flip a coin 10 times: you might get 7 and 3. Now flip it 10,000 times. What changes for the whole set? And who would have to count for it to come out even?",
   ]}

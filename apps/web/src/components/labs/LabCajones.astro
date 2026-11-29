@@ -1,0 +1,320 @@
+---
+// Laboratorio «¿En qué cajón caerá?»: el lector calcula el hash real de una línea y la guarda en dos pasos,
+// primero la repisa (1.er carácter) y luego el cajón (2.º). 16 × 16 = las 256 carpetas de .git/objects/.
+//   <LabCajones />            ·            <LabCajones idioma="en" />
+interface Props {
+  idioma?: "es" | "en";
+}
+const { idioma = "es" } = Astro.props;
+
+const T = {
+  es: {
+    rotulo: "Laboratorio",
+    titulo: "¿En qué cajón caerá?",
+    pista: "Git elige la carpeta mirando solo los dos primeros caracteres del hash. Hazlo tú en dos pasos.",
+    contenido: "Una línea de tu archivo",
+    nota: "Se guarda con un salto de línea al final.",
+    prueba: "Prueba con",
+    figura: "Un mueble de 16 repisas. La repisa elegida sale como una bandeja con 16 cajones.",
+    repisa: "Repisa · 1.er carácter",
+    cajon: "Cajón · 2.º carácter",
+    cual: "¿Qué apuestas?",
+    si: "Sí",
+    no: "No",
+    apuesta: "Cambiaste la línea. Antes de calcular: ¿caerá otra vez en la carpeta {previa}?",
+    acertaste: "Apostaste «{voto}» y acertaste (antes era {previa}).",
+    fallaste: "Apostaste «{voto}» y esta vez no: antes era {previa}.",
+    mirando: "Estás mirando la carpeta .git/objects/{ab}/.",
+    mirandoRepisa: "Repisa {a}: aquí están las 16 carpetas que empiezan por «{a}».",
+    boton: ["Calcular el hash", "Paso 1 · Abrir la repisa {a}", "Paso 2 · Ir al cajón {b}", "Probar con otra línea"],
+    relato: [
+      "Tu línea ocupa {bytes} bytes. Primero, Git calcula su huella.",
+      "Esta es la huella. Solo importan para la carpeta sus dos primeros caracteres: {a} y {b}.",
+      "El primero es «{a}»: la repisa {a}, una de 16. Dentro hay 16 cajones.",
+      "El segundo es «{b}»: el objeto cae en .git/objects/{ab}/, una de 16 × 16 = 256 carpetas.",
+    ],
+  },
+  en: {
+    rotulo: "Lab",
+    titulo: "Which drawer will it fall into?",
+    pista: "Git picks the folder by looking only at the first two characters of the hash. Do it yourself in two steps.",
+    contenido: "One line of your file",
+    nota: "It's stored with a newline at the end.",
+    prueba: "Try",
+    figura: "A cabinet with 16 shelves. The chosen shelf slides out as a tray with 16 drawers.",
+    repisa: "Shelf · 1st character",
+    cajon: "Drawer · 2nd character",
+    cual: "What's your bet?",
+    si: "Yes",
+    no: "No",
+    apuesta: "You changed the line. Before computing: will it fall into folder {previa} again?",
+    acertaste: "You bet “{voto}” and you were right (it was {previa} before).",
+    fallaste: "You bet “{voto}” and not this time: it was {previa} before.",
+    mirando: "You're looking at folder .git/objects/{ab}/.",
+    mirandoRepisa: "Shelf {a}: the 16 folders starting with “{a}” are here.",
+    boton: ["Compute the hash", "Step 1 · Open shelf {a}", "Step 2 · Go to drawer {b}", "Try another line"],
+    relato: [
+      "Your line takes {bytes} bytes. First, Git computes its fingerprint.",
+      "This is the fingerprint. For the folder, only its first two characters matter: {a} and {b}.",
+      "The first one is “{a}”: shelf {a}, one of 16. Inside there are 16 drawers.",
+      "The second one is “{b}”: the object lands in .git/objects/{ab}/, one of 16 × 16 = 256 folders.",
+    ],
+  },
+}[idioma];
+
+const presets = ['console.log("hola");', 'console.log("Hola");', "const x = 1;"];
+const hex = [..."0123456789abcdef"];
+const uid = `lab-cajones-${idioma}`;
+---
+
+<figure class="lab" data-lab-cajones data-t={JSON.stringify(T)} data-pagefind-ignore="all">
+  <p class="rotulo">{T.rotulo}</p>
+  <p class="titulo">{T.titulo}</p>
+  <p class="pista">{T.pista}</p>
+
+  <div class="entrada">
+    <label for={uid}>{T.contenido}</label>
+    <input id={uid} data-entrada value={presets[0]} maxlength="60" spellcheck="false" autocomplete="off" autocapitalize="off" />
+    <p class="presets">
+      <span>{T.prueba}</span>
+      {presets.map((p) => <button type="button" data-preset={p}>{p}</button>)}
+    </p>
+    <p class="nota">{T.nota}</p>
+  </div>
+
+  <div class="escena" data-escena role="img" aria-label={T.figura}></div>
+
+  <p class="huella" data-huella hidden></p>
+  <p class="relato" data-relato aria-live="polite"></p>
+  <div class="acciones">
+    <div class="apuesta" data-apuesta role="group" aria-label={T.cual} hidden>
+      <button type="button" data-voto="si" aria-pressed="false">{T.si}</button>
+      <button type="button" data-voto="no" aria-pressed="false">{T.no}</button>
+    </div>
+    <button type="button" class="principal" data-principal disabled>{T.boton[0]}</button>
+  </div>
+  <div class="explorar">
+  {
+    (["repisa", "cajon"] as const).map((fila) => (
+      <div class={`fila ${fila}`} role="group" aria-label={T[fila]}>
+        <span>{T[fila]}</span>
+        <div>
+          {hex.map((c) => (
+            <button type="button" aria-pressed="false" {...{ [`data-${fila}`]: c }}>
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+    ))
+  }
+  </div>
+</figure>
+
+<script>
+  import "../../scripts/lab-cajones.js";
+</script>
+
+<style>
+  .lab {
+    margin: 2.2em 0;
+    padding: clamp(16px, 4vw, 24px);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    /* paleta de la figura: trazos con contraste sobre el fondo del laboratorio */
+    --hairline-plate: var(--surface);
+    --hairline-hi: var(--accent);
+    --hairline-edge: var(--text);
+    --hairline-mid: var(--muted);
+    --hairline-lo: color-mix(in srgb, var(--muted) 55%, var(--surface));
+    --hairline-stroke: 1.15;
+  }
+  .lab p {
+    margin: 0;
+  }
+  .rotulo {
+    color: var(--accent);
+    font: 600 12px/1.5 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .lab .titulo {
+    margin-top: 2px;
+    color: var(--strong);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .lab .pista {
+    margin-top: 4px;
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  .entrada {
+    margin-top: 16px;
+  }
+  label,
+  .fila > span {
+    display: block;
+    margin-bottom: 6px;
+    color: var(--muted);
+    font: 600 11.5px/1.5 var(--font-mono);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--code-bg);
+    color: var(--strong);
+    font: 500 15px/1.4 var(--font-mono);
+  }
+  .lab .presets {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  button {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--strong);
+    font: 500 13px/1.4 var(--font-mono);
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  button:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .presets button {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+  .lab .nota {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  .escena {
+    max-width: 460px;
+    margin: -4px auto -12px;
+    cursor: pointer;
+  }
+
+  .explorar {
+    margin-top: 18px;
+    padding-top: 6px;
+    border-top: 1px solid var(--line);
+  }
+  .fila {
+    margin-top: 10px;
+  }
+  .fila div {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 3px;
+  }
+  .fila button {
+    min-width: 0;
+    min-height: 32px;
+    padding: 0;
+  }
+  .fila button[aria-pressed="true"],
+  .apuesta button[aria-pressed="true"] {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--brand-ink);
+    font-weight: 700;
+  }
+  @media (max-width: 560px) {
+    .fila div {
+      grid-template-columns: repeat(8, 1fr);
+    }
+  }
+
+  /* el hash: los dos caracteres que deciden van en cajas grandes */
+  .lab .huella {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px;
+    margin-top: 18px;
+    font: 500 14px/1.6 var(--font-mono);
+    overflow-wrap: anywhere;
+  }
+  .lab .huella[hidden],
+  .apuesta[hidden] {
+    display: none;
+  }
+  .huella :global(.uno),
+  .huella :global(.dos) {
+    padding: 0 9px;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    color: var(--strong);
+    font-size: 24px;
+    font-weight: 700;
+  }
+  .huella[data-paso="2"] :global(.uno),
+  .huella[data-paso="3"] :global(.uno),
+  .huella[data-paso="3"] :global(.dos) {
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  .huella :global(.resto) {
+    min-width: 0;
+    color: var(--muted);
+  }
+
+  .lab .relato {
+    min-height: 3.2em;
+    margin-top: 10px;
+    color: var(--strong);
+    font-size: 16.5px;
+    line-height: 1.55;
+  }
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .apuesta {
+    display: flex;
+    gap: 8px;
+  }
+  .apuesta button {
+    min-height: 44px;
+    padding: 0 20px;
+    font-size: 15px;
+  }
+  .principal {
+    min-height: 44px;
+    padding: 0 20px;
+    border-color: var(--brand);
+    background: var(--brand);
+    color: var(--brand-ink);
+    font: 700 15px/1.4 var(--font-sans);
+  }
+  .principal:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+</style>

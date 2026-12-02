@@ -1,0 +1,340 @@
+---
+// «Lanza tú la moneda»: experimento que el lector maneja con botones. Muestra a la vez las dos caras de la ley de los
+// grandes números: el % de caras se pega al 50 % y las caras de más o de menos respecto a la mitad crecen.
+// Usa Math.random en el navegador (cada lector obtiene su propia corrida, como el guion «Pruébalo tú» del artículo).
+interface Props {
+  idioma?: "es" | "en";
+}
+const { idioma = "es" } = Astro.props;
+
+const T = {
+  es: {
+    rotulo: "Ensayo 03 · La moneda",
+    titulo: "Lanza tú la moneda",
+    pista: "Pulsa los botones de izquierda a derecha y mira las dos cifras grandes.",
+    lanzar: "Lanzar 1",
+    reiniciar: "Empezar de nuevo",
+    controles: "Lanzar la moneda",
+    pct: "% de caras",
+    pctSub0: "Aún no lanzas",
+    pctSub: "a {d} puntos del 50 %",
+    dif: "Caras de más o de menos",
+    difSub0: "respecto a la mitad",
+    difSub: "respecto a la mitad ({m} de {n})",
+    escala: "escala ±{e}",
+    ultimas: "Últimas tiradas",
+    cara: "cara",
+    sello: "sello",
+    bitacora: "Bitácora",
+    bitacoraNota: "Se anota sola al llegar a 10, 100, 1 000… Compara las dos últimas columnas.",
+    cols: ["lanzamientos", "% de caras", "distancia al 50 %", "caras de más o de menos"],
+    puntos: "pts",
+    vacio: "Empieza con «Lanzar 1».",
+    estado: "{n} lanzamientos: {p} de caras, {d} respecto a la mitad",
+    tope: "Llegaste al tope de 1 000 000 de lanzamientos.",
+  },
+  en: {
+    rotulo: "Lab 03 · The coin",
+    titulo: "Flip the coin yourself",
+    pista: "Press the buttons from left to right and watch the two big numbers.",
+    lanzar: "Flip 1",
+    reiniciar: "Start over",
+    controles: "Flip the coin",
+    pct: "% heads",
+    pctSub0: "No flips yet",
+    pctSub: "{d} points away from 50%",
+    dif: "Heads above or below half",
+    difSub0: "compared with half",
+    difSub: "compared with half ({m} of {n})",
+    escala: "scale ±{e}",
+    ultimas: "Latest flips",
+    cara: "heads",
+    sello: "tails",
+    bitacora: "Log",
+    bitacoraNota: "It fills itself in at 10, 100, 1,000… Compare the last two columns.",
+    cols: ["flips", "% heads", "distance from 50%", "heads above or below half"],
+    puntos: "pts",
+    vacio: "Start with “Flip 1”.",
+    estado: "{n} flips: {p} heads, {d} compared with half",
+    tope: "You reached the limit of 1,000,000 flips.",
+  },
+}[idioma];
+
+const nf = (n: number) => (idioma === "es" ? n.toLocaleString("en-US").replace(/,/g, " ") : n.toLocaleString("en-US"));
+const lotes = [10, 100, 1000, 10000, 100000];
+const hitos = [10, 100, 1000, 10000, 100000, 1000000];
+---
+
+<figure class="moneda" data-moneda data-idioma={idioma} data-t={JSON.stringify(T)} data-pagefind-ignore="all">
+  <header>
+    <div class="cabecera-ensayo">
+      <p class="rotulo">{T.rotulo}</p>
+      <button type="button" data-reiniciar class="tecla reiniciar">{T.reiniciar}</button>
+    </div>
+    <p class="titulo">{T.titulo}</p>
+    <p class="pista">{T.pista}</p>
+  </header>
+
+  <div class="botones" role="group" aria-label={T.controles}>
+    <button type="button" data-lanzar="1" class="tecla tecla-accion">{T.lanzar}</button>
+    {lotes.map((v) => <button type="button" class="tecla" data-lanzar={v}>+{nf(v)}</button>)}
+  </div>
+
+  <div class="tiradas" aria-hidden="true">
+    <span class="etq">{T.ultimas}</span>
+    <span class="fichas" data-fichas></span>
+  </div>
+
+  <div class="paneles">
+    <section class="panel">
+      <p class="etq">{T.pct}</p>
+      <p class="grande" data-pct>0 %</p>
+      <div class="regla" aria-hidden="true">
+        <span class="mitad"></span>
+        <span class="aguja" data-aguja></span>
+        <span class="marca m0">0 %</span><span class="marca m50">50 %</span><span class="marca m100">100 %</span>
+      </div>
+      <p class="sub" data-pct-sub>{T.pctSub0}</p>
+    </section>
+    <section class="panel">
+      <p class="etq">{T.dif}</p>
+      <p class="grande" data-dif>0</p>
+      <div class="regla centrada" aria-hidden="true">
+        <span class="cero"></span>
+        <span class="relleno" data-relleno></span>
+        <span class="marca m0" data-esc-neg></span><span class="marca m50">0</span><span class="marca m100" data-esc-pos></span>
+      </div>
+      <p class="sub" data-dif-sub>{T.difSub0}</p>
+    </section>
+  </div>
+
+  <div class="bitacora">
+    <p class="etq">{T.bitacora}</p>
+    <p class="nota">{T.bitacoraNota}</p>
+    <div class="tabla">
+      <table>
+        <thead><tr>{T.cols.map((c, i) => <th scope="col" class={i >= 2 ? "clave" : ""}>{c}</th>)}</tr></thead>
+        <tbody>
+          {hitos.map((h) => (
+            <tr data-hito={h} hidden>
+              <th scope="row">{nf(h)}</th><td data-c="p"></td><td data-c="d" class="clave"></td><td data-c="x" class="clave"></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="vacio" data-vacio>{T.vacio}</p>
+    </div>
+  </div>
+  <p class="sr" role="status" aria-live="polite" data-estado></p>
+</figure>
+
+<script>
+  const MAX = 1_000_000;
+  const HITOS = [10, 100, 1000, 10000, 100000, 1000000];
+  const ESCALAS = [5, 10, 25, 50, 100, 250, 500, 1000, 2500];
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-moneda]")) {
+    const T = JSON.parse(root.dataset.t!);
+    const es = root.dataset.idioma === "es";
+    const fmt = (v: number, d = 0) => {
+      const s = new Intl.NumberFormat("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
+      return es ? s.replace(/,/g, " ").replace(".", ",") : s;
+    };
+    const con = (s: string, o: Record<string, string>) => s.replace(/\{(\w)\}/g, (_, k) => o[k]);
+    const signo = (v: number) => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v), Number.isInteger(v) ? 0 : 1);
+    const pctTxt = (c: number, n: number) => fmt((c / n) * 100, 1) + (es ? " %" : "%");
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+
+    let n = 0, caras = 0, ultimas: boolean[] = [];
+
+    const lanzar = (cantidad: number) => {
+      for (let i = 0; i < cantidad && n < MAX; i++) {
+        const cara = Math.random() < 0.5;
+        n++;
+        if (cara) caras++;
+        if (cantidad - i <= 24) ultimas.push(cara);
+        if (HITOS.includes(n)) anotar();
+      }
+      ultimas = ultimas.slice(-24);
+    };
+
+    const anotar = () => {
+      const fila = $(`[data-hito="${n}"]`);
+      const p = (caras / n) * 100;
+      fila.querySelector<HTMLElement>('[data-c="p"]')!.textContent = pctTxt(caras, n);
+      fila.querySelector<HTMLElement>('[data-c="d"]')!.textContent = fmt(Math.abs(p - 50), 2) + " " + T.puntos;
+      fila.querySelector<HTMLElement>('[data-c="x"]')!.textContent = signo(caras - n / 2);
+      fila.hidden = false;
+      $("[data-vacio]").hidden = true;
+    };
+
+    const pintar = () => {
+      $("[data-fichas]").innerHTML = ultimas
+        .map((c) => `<span class="ficha${c ? " c" : ""}" title="${c ? T.cara : T.sello}">${c ? (es ? "C" : "H") : (es ? "S" : "T")}</span>`)
+        .join("");
+      if (!n) {
+        $("[data-pct]").textContent = es ? "0 %" : "0%";
+        $("[data-dif]").textContent = "0";
+        $("[data-pct-sub]").textContent = T.pctSub0;
+        $("[data-dif-sub]").textContent = T.difSub0;
+        $("[data-aguja]").style.left = "50%";
+        $("[data-aguja]").style.opacity = "0";
+        $("[data-relleno]").style.width = "0";
+        $("[data-esc-neg]").textContent = "−5";
+        $("[data-esc-pos]").textContent = "+5";
+        return;
+      }
+      const p = (caras / n) * 100;
+      const d = caras - n / 2;
+      $("[data-pct]").textContent = pctTxt(caras, n);
+      $("[data-pct-sub]").textContent = con(T.pctSub, { d: fmt(Math.abs(p - 50), 2) });
+      $("[data-aguja]").style.opacity = "1";
+      $("[data-aguja]").style.left = p + "%";
+      $("[data-dif]").textContent = signo(d);
+      $("[data-dif-sub]").textContent = con(T.difSub, { m: fmt(n / 2, n % 2 ? 1 : 0), n: fmt(n) });
+      const e = ESCALAS.find((x) => x >= Math.abs(d)) ?? Math.ceil(Math.abs(d) / 1000) * 1000;
+      $("[data-esc-neg]").textContent = "−" + fmt(e);
+      $("[data-esc-pos]").textContent = "+" + fmt(e);
+      const r = $("[data-relleno]");
+      const w = (Math.abs(d) / e) * 50;
+      r.style.width = w + "%";
+      r.style.left = d >= 0 ? "50%" : 50 - w + "%";
+      $("[data-estado]").textContent = con(T.estado, { n: fmt(n), p: pctTxt(caras, n), d: signo(d) });
+    };
+
+    let ocupado = false;
+    root.addEventListener("click", (ev) => {
+      const b = (ev.target as HTMLElement).closest("button");
+      if (!b || ocupado) return;
+      if (b.hasAttribute("data-reiniciar")) {
+        n = 0; caras = 0; ultimas = [];
+        root.querySelectorAll<HTMLElement>("[data-hito]").forEach((f) => (f.hidden = true));
+        $("[data-vacio]").hidden = false;
+        $("[data-estado]").textContent = "";
+        pintar();
+        return;
+      }
+      if (n >= MAX) { $("[data-estado]").textContent = T.tope; return; }
+      const cantidad = Number(b.dataset.lanzar);
+      // Con pocas tiradas se ven caer una por una; con muchas, de golpe.
+      if (cantidad <= 10 && !quieto.matches) {
+        ocupado = true;
+        let i = 0;
+        const paso = () => {
+          lanzar(1); pintar();
+          if (++i < cantidad && n < MAX) setTimeout(paso, 70); else ocupado = false;
+        };
+        paso();
+      } else {
+        lanzar(cantidad); pintar();
+      }
+    });
+    pintar();
+  }
+</script>
+
+<style>
+  .moneda {
+    margin: 2.2em 0;
+    padding: clamp(18px, 4vw, 24px);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 1px 0 #ffffff80 inset;
+    container-type: inline-size;
+  }
+  header { margin-bottom: 14px; }
+  .cabecera-ensayo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .reiniciar {
+    min-block-size: 30px;
+    padding-inline: 10px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+  }
+  .rotulo, .etq {
+    margin: 0;
+    color: var(--accent);
+    font: 600 12px/1.4 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .etq {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .titulo {
+    margin: 2px 0 4px;
+    color: var(--strong);
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .pista { margin: 0; color: var(--muted); font-size: 0.95em; }
+
+  .botones { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+
+  .tiradas { display: flex; align-items: center; gap: 10px; min-height: 30px; margin-bottom: 12px; }
+  .fichas { display: flex; flex-wrap: wrap; gap: 3px; }
+  .fichas :global(.ficha) {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 50%;
+    color: var(--muted);
+    font: 700 10px var(--font-mono);
+    animation: caer 0.25s var(--ease, ease-out);
+  }
+  .fichas :global(.ficha.c) { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  @keyframes caer { from { transform: translateY(-6px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .fichas :global(.ficha) { animation: none; } }
+
+  .paneles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @container (max-width: 520px) { .paneles { grid-template-columns: 1fr; } }
+  .panel { padding: 12px 14px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--page); }
+  .grande { margin: 4px 0 8px; color: var(--strong); font: 700 2.1em/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .sub { margin: 22px 0 0; color: var(--muted); font-size: 0.85em; }
+
+  .regla { position: relative; height: 10px; border-radius: 5px; background: var(--line); }
+  .mitad, .cero { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--accent); }
+  .aguja {
+    position: absolute;
+    top: -6px;
+    width: 4px;
+    height: 22px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--strong);
+    transition: left 0.35s var(--ease, ease-out);
+  }
+  .relleno { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; border-radius: 5px; background: var(--brand); transition: width 0.35s, left 0.35s; }
+  .marca { position: absolute; top: 14px; color: var(--muted); font: 500 10.5px var(--font-mono); white-space: nowrap; }
+  .m0 { left: 0; }
+  .m50 { left: 50%; transform: translateX(-50%); color: var(--accent); }
+  .m100 { right: 0; }
+  @media (prefers-reduced-motion: reduce) { .aguja, .relleno { transition: none; } }
+
+  .bitacora { margin-top: 14px; }
+  .nota { margin: 2px 0 6px; color: var(--muted); font-size: 0.85em; }
+  .tabla { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font: 500 13px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+  th, td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  thead th { color: var(--muted); font-weight: 600; font-size: 11.5px; white-space: normal; vertical-align: bottom; }
+  thead th.clave { color: var(--text); }
+  td.clave { color: var(--strong); font-weight: 700; }
+  tbody th { color: var(--muted); font-weight: 600; }
+  .vacio { margin: 8px 0 0; color: var(--muted); font-size: 0.85em; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

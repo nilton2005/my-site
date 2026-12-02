@@ -7,13 +7,21 @@ import { corridas, carpetas } from "../../data/grandes-numeros";
 interface Props {
   grafica: "proporcion" | "diferencia" | "carpetas" | "dispersion";
   idioma?: "es" | "en";
+  /** Si es true, la gráfica queda cerrada dentro de un desplegable («Ver la gráfica completa»). */
+  plegada?: boolean;
 }
-const { grafica, idioma = "es" } = Astro.props;
+const { grafica, idioma = "es", plegada = false } = Astro.props;
 
 const T = {
   es: {
     corrida: "corrida",
     verDatos: "Ver los datos de la gráfica",
+    plegada: {
+      proporcion: "Ver mis cinco corridas: el % de caras",
+      diferencia: "Ver mis cinco corridas: las caras de más o de menos",
+      carpetas: "Ver las 256 carpetas en barras",
+      dispersion: "Ver lo medido contra la fórmula, en seis tamaños",
+    },
     lanzamientos: "lanzamientos",
     proporcion: {
       alt: "Proporción de caras según el número de lanzamientos, en cinco corridas. Con pocos lanzamientos las líneas oscilan entre 0 y 100 por ciento; con 100 000 todas quedan pegadas al 50 por ciento.",
@@ -52,6 +60,12 @@ const T = {
   en: {
     corrida: "run",
     verDatos: "See the chart's data",
+    plegada: {
+      proporcion: "See my five runs: the share of heads",
+      diferencia: "See my five runs: heads above or below half",
+      carpetas: "See the 256 folders as bars",
+      dispersion: "See measured versus the formula, at six sizes",
+    },
     lanzamientos: "flips",
     proporcion: {
       alt: "Share of heads by number of flips, in five runs. With few flips the lines swing between 0 and 100 percent; with 100,000 they all sit right at 50 percent.",
@@ -219,9 +233,12 @@ if (grafica === "carpetas") {
 const info = (T as any)[grafica];
 const ejeX = info.ejeX as string | undefined;
 const ejeY = info.ejeY as string;
+const Envoltura = plegada ? "details" : "div";
 ---
 
-<figure class="grafica" data-pagefind-ignore="all">
+<Envoltura class={plegada ? "plegada" : undefined} data-pagefind-ignore="all">
+{plegada && <summary>{(T as any).plegada[grafica]}</summary>}
+<figure class="grafica">
   <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={info.alt} xmlns="http://www.w3.org/2000/svg">
     <!-- rejilla horizontal y marcas del eje Y -->
     {ticksY.map((t) => (
@@ -275,8 +292,20 @@ const ejeY = info.ejeY as string;
     </div>
   </details>
 </figure>
+</Envoltura>
 
 <style>
+  .plegada {
+    margin: 1.4em 0 2em;
+  }
+  .plegada > summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 0.92em;
+  }
+  .plegada > .grafica {
+    margin-top: 0.8em;
+  }
   .grafica {
     margin: 2.2em 0;
     padding: 14px 14px 10px;

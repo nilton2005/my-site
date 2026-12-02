@@ -46,7 +46,6 @@ const num = (n: number) => String(n).padStart(2, "0");
 
 <Base title={`${UI[idioma].nav.diario} · ${SITE.name}`} description={t.descripcion} alternate={RUTAS[otroIdioma(idioma)].diario}>
   <section class="contenedor cabecera-diario">
-    <p class="rotulo">{UI[idioma].nav.diario}</p>
     <h1>{t.titulo}</h1>
     <p class="entrada">{t.entrada}</p>
     <p class="resumen-meta">
@@ -204,23 +203,16 @@ const num = (n: number) => String(n).padStart(2, "0");
 
   .partes {
     display: grid;
-    gap: 20px;
+    gap: 0;
     margin: 0;
     padding: 0;
     list-style: none;
+    border-bottom: 1px solid var(--line);
   }
   .tarjeta-parte {
     position: relative;
-    padding: 20px 24px;
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
-    transition: translate 0.2s var(--ease), border-color 0.2s var(--ease);
-  }
-  .tarjeta-parte:hover {
-    translate: 0 -2px;
-    border-color: var(--line-strong);
+    padding: 22px 0 24px;
+    border-top: 1px solid var(--line);
   }
   .meta-parte {
     display: flex;
@@ -246,16 +238,22 @@ const num = (n: number) => String(n).padStart(2, "0");
   }
   .tarjeta-parte h3 {
     margin: 0 0 6px;
-    font-size: 1.3rem;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.42rem;
+    line-height: 1.25;
   }
   .tarjeta-parte h3 a {
     text-decoration: none;
+    transition: color 0.2s var(--ease);
+  }
+  .tarjeta-parte:hover h3 a {
+    color: var(--accent);
   }
   .tarjeta-parte h3 a::after {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: inherit;
   }
   .descripcion {
     margin: 0;
@@ -345,8 +343,9 @@ const num = (n: number) => String(n).padStart(2, "0");
   }
   .rejilla {
     display: grid;
-    gap: 16px;
+    gap: 0;
     margin-block-start: 14px;
+    border-bottom: 1px solid var(--line);
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -358,11 +357,6 @@ const num = (n: number) => String(n).padStart(2, "0");
       transition-duration: 0.3s;
       transition-timing-function: var(--ease);
       transition-behavior: allow-discrete;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .tarjeta-parte:hover {
-      translate: none;
     }
   }
 </style>

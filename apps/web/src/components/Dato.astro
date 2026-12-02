@@ -38,9 +38,9 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
 
 <script>
   const GLIFOS = "0123456789abcdef";
-  const DURACION = 1300; // ms que tardan los dígitos en juntarse
+  const DURACION = 550; // ms que tardan los pocos dígitos decorativos en acompañar
   const MARGEN = 70; // el lienzo sobresale del panel para que los dígitos vengan de fuera
-  const MAX_PARTICULAS = 320;
+  const MAX_PARTICULAS = 20;
   const PADDING_VERTICAL = 30; // padding de arriba + abajo del panel (ver el CSS)
   const reducir = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -138,36 +138,30 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
       y0: aleatorio(0, alto),
       x1: destino.x,
       y1: destino.y,
-      curva: aleatorio(-40, 40),
-      retraso: aleatorio(0, 420),
+      curva: aleatorio(-28, 28),
+      retraso: aleatorio(0, 140),
       glifo: GLIFOS[Math.floor(Math.random() * 16)]!,
     }));
 
-    d.panel.classList.add("animando");
+    d.panel.classList.add("animando", "listo");
     const inicio = performance.now();
-    let revelado = false;
     const cuadro = (ahora: number) => {
       const t = ahora - inicio;
       ctx.clearRect(0, 0, ancho, alto);
       ctx.fillStyle = color;
       for (const p of particulas) {
-        const avance = limitar((t - p.retraso) / (DURACION - 420), 0, 1);
+        const avance = limitar((t - p.retraso) / (DURACION - 140), 0, 1);
         if (avance <= 0) continue;
         const e = suave(avance);
         const x = p.x0 + (p.x1 - p.x0) * e + Math.sin(avance * Math.PI) * p.curva;
         const y = p.y0 + (p.y1 - p.y0) * e + Math.sin(avance * Math.PI) * -p.curva * 0.6;
-        // Aparecen, viajan cambiando de dígito como datos en movimiento y se disuelven al llegar.
-        const alfa = avance < 0.12 ? avance / 0.12 : avance > 0.78 ? Math.max(0, 1 - (avance - 0.78) / 0.22) : 1;
-        if (avance < 0.85 && Math.random() < 0.06) p.glifo = GLIFOS[Math.floor(Math.random() * 16)]!;
-        ctx.globalAlpha = alfa * 0.9;
+        // Sutiles dígitos de fondo sin tapar la lectura.
+        const alfa = avance < 0.15 ? avance / 0.15 : avance > 0.72 ? Math.max(0, 1 - (avance - 0.72) / 0.28) : 1;
+        ctx.globalAlpha = alfa * 0.22;
         ctx.fillText(p.glifo, x, y);
       }
       ctx.globalAlpha = 1;
-      if (!revelado && t > DURACION * 0.5) {
-        revelado = true;
-        d.panel.classList.add("listo"); // el texto real se funde mientras los dígitos terminan de llegar
-      }
-      if (t < DURACION + 420) d.cuadro = requestAnimationFrame(cuadro);
+      if (t < DURACION + 140) d.cuadro = requestAnimationFrame(cuadro);
       else {
         ctx.clearRect(0, 0, ancho, alto);
         d.panel.classList.remove("animando");
@@ -299,7 +293,7 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
     line-height: 1.55;
     text-align: left;
     text-wrap: pretty;
-    animation: dato-entrada 0.22s var(--ease);
+    animation: dato-entrada 0.18s var(--ease);
     outline: none;
   }
   .dato-panel[hidden] {
@@ -312,27 +306,22 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
     }
   }
 
-  /* los dígitos vuelan por encima del panel y sobresalen de él */
+  /* los dígitos vuelan suavemente por el fondo sin interrumpir la lectura */
   .dato-lienzo {
     position: absolute;
     inset: -70px;
-    z-index: 1;
+    z-index: 0;
     pointer-events: none;
   }
   .dato-cuerpo {
     display: block;
     position: relative;
-    transition: opacity 0.55s var(--ease), filter 0.55s var(--ease);
+    z-index: 1;
   }
   .dato-cuerpo.desborda {
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
-  }
-  /* mientras los dígitos se juntan, el texto real espera; sin JS o sin animación se ve siempre */
-  .dato-panel.animando:not(.listo) .dato-cuerpo {
-    opacity: 0;
-    filter: blur(3px);
   }
   .dato-cabecera {
     display: flex;

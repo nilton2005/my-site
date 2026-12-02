@@ -6,6 +6,10 @@ idioma: es
 traduccion: how-git-spreads-its-objects
 rama: donde-guarda-git
 etiquetas: ["git", "sha-1", "git internals", "probabilidad", "ley de los grandes números"]
+resumen:
+  - "Git no lleva ningún contador ni balancea carpetas a propósito: cada objeto cae donde dictan los dos primeros dígitos de su hash."
+  - "Como SHA-1 reparte casi al azar y 2 caracteres dan 256 combinaciones, al acumular miles de objetos todas las carpetas tienden a llenarse en proporción parecida."
+  - "El sistema sigue siendo 100 % determinista en cada archivo individual y estadísticamente equilibrado en el conjunto."
 ---
 
 import Reparto from "../../../components/figuras/Reparto.astro";

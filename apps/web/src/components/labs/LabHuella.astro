@@ -9,11 +9,12 @@ const { idioma = "es" } = Astro.props;
 
 const T = {
   es: {
-    rotulo: "Laboratorio",
+    rotulo: "Ensayo 01 · La huella",
     titulo: "¿Qué decide la huella: el nombre o el contenido?",
     pista: "La prensa estampa en la hoja una marca hecha con el hash. Apuesta antes de guardar.",
     figura: "Una mesa con una hoja y una etiqueta de pie. Al guardar, solo la hoja pasa por una prensa que le estampa una marca; la etiqueta se queda en la mesa.",
-    cual: "¿Qué apuestas?",
+    cual: "Tu predicción:",
+    inicial: "Guardar hola.js",
     acertaste: "Apostaste «{voto}» y acertaste.",
     fallaste: "Apostaste «{voto}» y esta vez no.",
     seguir: "Seguir",
@@ -47,11 +48,12 @@ const T = {
     ],
   },
   en: {
-    rotulo: "Lab",
+    rotulo: "Lab 01 · The fingerprint",
     titulo: "What decides the fingerprint: the name or the content?",
     pista: "The press stamps a mark made from the hash onto the sheet. Place your bet before saving.",
     figura: "A table with a sheet and a standing label. When saving, only the sheet goes through a press that stamps a mark on it; the label stays on the table.",
-    cual: "What's your bet?",
+    cual: "Your prediction:",
+    inicial: "Save hola.js",
     acertaste: "You bet “{voto}” and you were right.",
     fallaste: "You bet “{voto}” and not this time.",
     seguir: "Next",
@@ -90,11 +92,19 @@ const uid = `lab-huella-${idioma}`;
 ---
 
 <figure class="lab" data-lab-huella data-t={JSON.stringify(T)} data-pagefind-ignore="all">
-  <p class="rotulo">{T.rotulo}</p>
+  <div class="cabecera-ensayo">
+    <p class="rotulo">{T.rotulo}</p>
+    <div class="cabecera-controles">
+      <span class="paso-indicador" data-paso-indicador>1 / 4</span>
+      <button type="button" class="tecla reiniciar" data-otra-vez hidden>{T.otraVez}</button>
+    </div>
+  </div>
   <p class="titulo">{T.titulo}</p>
   <p class="pista">{T.pista}</p>
 
-  <div class="escena" data-escena role="img" aria-label={T.figura}></div>
+  <div class="mesa-escena">
+    <div class="escena" data-escena role="img" aria-label={T.figura}></div>
+  </div>
 
   <div class="comparar" data-comparar hidden></div>
   <p class="relato" data-relato aria-live="polite"></p>
@@ -104,13 +114,16 @@ const uid = `lab-huella-${idioma}`;
     <input id={uid} data-entrada value='console.log("hola");' maxlength="60" spellcheck="false" autocomplete="off" autocapitalize="off" />
   </div>
 
-  <div class="acciones">
-    <div class="apuesta" data-apuesta role="group" aria-label={T.cual} hidden>
-      <button type="button" aria-pressed="false"></button>
-      <button type="button" aria-pressed="false"></button>
+  <div class="apuesta" data-apuesta role="group" aria-label={T.cual} hidden>
+    <span class="apuesta-etiqueta">{T.cual}</span>
+    <div class="apuesta-opciones">
+      <button type="button" class="tecla" aria-pressed="false"></button>
+      <button type="button" class="tecla" aria-pressed="false"></button>
     </div>
-    <button type="button" class="principal" data-principal disabled>…</button>
-    <button type="button" class="secundario" data-otra-vez hidden>{T.otraVez}</button>
+  </div>
+
+  <div class="acciones">
+    <button type="button" class="tecla tecla-accion" data-principal disabled>{T.inicial}</button>
   </div>
 </figure>
 
@@ -121,12 +134,13 @@ const uid = `lab-huella-${idioma}`;
 <style>
   .lab {
     margin: 2.2em 0;
-    padding: clamp(16px, 4vw, 24px);
+    padding: clamp(18px, 4vw, 26px);
     border: 1px solid var(--line-strong);
     border-radius: var(--radius);
     background: var(--surface);
+    box-shadow: 0 1px 0 #ffffff80 inset;
     /* paleta de la figura: trazos con contraste sobre el fondo del laboratorio */
-    --hairline-plate: var(--surface);
+    --hairline-plate: color-mix(in srgb, var(--page) 60%, var(--surface));
     --hairline-hi: var(--accent);
     --hairline-edge: var(--text);
     --hairline-mid: var(--muted);
@@ -135,6 +149,31 @@ const uid = `lab-huella-${idioma}`;
   }
   .lab p {
     margin: 0;
+  }
+  .cabecera-ensayo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .cabecera-controles {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .paso-indicador {
+    color: var(--muted);
+    font: 500 12px / 1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .reiniciar {
+    min-block-size: 30px;
+    padding-inline: 10px;
+    font-size: 12px;
   }
   .rotulo {
     color: var(--accent);
@@ -145,32 +184,46 @@ const uid = `lab-huella-${idioma}`;
   .lab .titulo {
     margin-top: 2px;
     color: var(--strong);
-    font-size: 1.35rem;
-    font-weight: 700;
-    line-height: 1.3;
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1.25;
   }
   .lab .pista {
-    margin-top: 4px;
+    margin-top: 6px;
     font-size: 15.5px;
     line-height: 1.5;
   }
 
+  .mesa-escena {
+    margin: 16px 0;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: color-mix(in srgb, var(--page) 60%, var(--surface));
+    background-image: radial-gradient(circle, var(--line-strong) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
   .escena {
-    max-width: 560px;
-    margin: -8px auto -28px;
+    max-width: 540px;
+    margin: 0 auto;
     cursor: pointer;
   }
 
-  /* las dos huellas, una sobre otra: los caracteres distintos van marcados */
+  /* las dos huellas, una sobre otra: muestras estampadas sobre papel */
   .comparar {
     display: grid;
-    gap: 4px;
+    gap: 6px;
     margin-top: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--code-bg);
   }
   .comparar[hidden],
   .libre[hidden],
   .apuesta[hidden],
-  .secundario[hidden] {
+  .reiniciar[hidden] {
     display: none;
   }
   .comparar :global(.fila) {
@@ -189,12 +242,9 @@ const uid = `lab-huella-${idioma}`;
     padding: 0;
     border: 0;
     background: none;
-    color: var(--muted);
+    color: var(--strong);
     font: 500 14px/1.6 var(--font-mono);
     overflow-wrap: anywhere;
-  }
-  .comparar :global(code) {
-    color: var(--strong);
   }
   @media (max-width: 480px) {
     .comparar :global(code) {
@@ -203,17 +253,19 @@ const uid = `lab-huella-${idioma}`;
     }
   }
   .comparar :global(.dif) {
+    padding-inline: 0.5px;
+    border-bottom: 1.5px solid var(--accent);
     border-radius: 2px;
-    background: var(--brand);
-    color: var(--brand-ink);
-    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--strong);
+    font-weight: 600;
   }
 
   .lab .relato {
     min-height: 3.2em;
-    margin-top: 10px;
+    margin-top: 12px;
     color: var(--strong);
-    font-size: 16.5px;
+    font-size: 16px;
     line-height: 1.55;
   }
 
@@ -239,6 +291,41 @@ const uid = `lab-huella-${idioma}`;
     color: var(--strong);
     font: 500 15px/1.4 var(--font-mono);
   }
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .apuesta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--page) 55%, var(--surface));
+  }
+  .apuesta-etiqueta {
+    color: var(--muted);
+    font: 500 13px / 1.3 var(--font-sans);
+  }
+  .apuesta-opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .apuesta button {
+    font-family: var(--font-sans);
+  }
+  .apuesta button[aria-pressed="true"]::before {
+    content: "";
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
 
   .acciones {
     display: flex;
@@ -246,52 +333,5 @@ const uid = `lab-huella-${idioma}`;
     align-items: center;
     gap: 10px;
     margin-top: 12px;
-  }
-  button {
-    min-height: 44px;
-    padding: 0 20px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius-sm);
-    background: var(--surface-2);
-    color: var(--strong);
-    font: 500 15px/1.4 var(--font-sans);
-    cursor: pointer;
-  }
-  button:hover:not(:disabled) {
-    border-color: var(--accent);
-  }
-  button:focus-visible,
-  input:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
-  .apuesta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .apuesta button[aria-pressed="true"] {
-    border-color: var(--brand);
-    background: var(--brand);
-    color: var(--brand-ink);
-    font-weight: 700;
-  }
-  .principal {
-    border-color: var(--brand);
-    background: var(--brand);
-    color: var(--brand-ink);
-    font-weight: 700;
-  }
-  .principal:disabled {
-    cursor: default;
-    opacity: 0.6;
-  }
-  .secundario {
-    margin-left: auto;
-    border-color: transparent;
-    background: none;
-    color: var(--muted);
-    font-size: 14px;
-    text-decoration: underline;
   }
 </style>

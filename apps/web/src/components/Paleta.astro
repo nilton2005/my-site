@@ -6,7 +6,7 @@ import { AUTHOR } from "../config";
 import { idiomaDe, otroIdioma, RUTAS, UI } from "../i18n";
 import { getArticulos, urlDe } from "../lib/diario";
 
-type Comando = { grupo: string; titulo: string; detalle?: string; url?: string; accion?: "tema"; externo?: boolean };
+type Comando = { grupo: string; titulo: string; detalle?: string; url?: string; accion?: "tema" | "copiar-md" | "ambiente"; externo?: boolean };
 
 const idioma = idiomaDe(Astro.currentLocale);
 const t = UI[idioma].paleta;
@@ -45,10 +45,10 @@ const comandos: Comando[] = [
   <ul id="paleta-lista" role="listbox" aria-label={t.resultados} data-paleta-lista></ul>
   <p class="ayuda"><span><kbd>↑</kbd> <kbd>↓</kbd> {t.moverte}</span><span><kbd>Enter</kbd> {t.abrir}</span><span><kbd>Esc</kbd> {t.cerrar}</span></p>
 </dialog>
-<script type="application/json" data-paleta-datos set:html={JSON.stringify({ comandos, vacio: t.vacio, enElDiario: t.enElDiario })} />
+<script type="application/json" data-paleta-datos set:html={JSON.stringify({ comandos, vacio: t.vacio, enElDiario: t.enElDiario, grupoAcciones: t.acciones, copiarMd: t.copiarMd, ambiente: t.ambiente })} />
 
 <script>
-  type Comando = { grupo: string; titulo: string; detalle?: string; url?: string; accion?: "tema"; externo?: boolean; html?: string };
+  type Comando = { grupo: string; titulo: string; detalle?: string; url?: string; accion?: "tema" | "copiar-md" | "ambiente"; externo?: boolean; html?: string };
   type Pagefind = {
     search: (q: string) => Promise<{ results: { data: () => Promise<{ url: string; excerpt: string; meta: { title?: string } }> }[] }>;
     init?: () => Promise<void>;
@@ -57,8 +57,22 @@ const comandos: Comando[] = [
   const dialogo = document.querySelector<HTMLDialogElement>("[data-paleta]")!;
   const texto = dialogo.querySelector<HTMLInputElement>("[data-paleta-texto]")!;
   const lista = dialogo.querySelector<HTMLUListElement>("[data-paleta-lista]")!;
-  const datos: { comandos: Comando[]; vacio: string; enElDiario: string } = JSON.parse(document.querySelector("[data-paleta-datos]")!.textContent ?? "{}");
+  const datos: { comandos: Comando[]; vacio: string; enElDiario: string; grupoAcciones: string; copiarMd: string; ambiente: string } = JSON.parse(
+    document.querySelector("[data-paleta-datos]")!.textContent ?? "{}",
+  );
   const { comandos } = datos;
+  const idxAcc = comandos.findIndex((c) => c.grupo === datos.grupoAcciones);
+  if (document.querySelector("[data-ambiente-toggle]")) {
+    const accionAmb: Comando = { grupo: datos.grupoAcciones, titulo: datos.ambiente, accion: "ambiente" };
+    if (idxAcc >= 0) comandos.splice(idxAcc, 0, accionAmb);
+    else comandos.push(accionAmb);
+  }
+  if (document.getElementById("articulo-md")) {
+    const idx = comandos.findIndex((c) => c.grupo === datos.grupoAcciones);
+    const accionMd: Comando = { grupo: datos.grupoAcciones, titulo: datos.copiarMd, accion: "copiar-md" };
+    if (idx >= 0) comandos.splice(idx, 0, accionMd);
+    else comandos.push(accionMd);
+  }
 
   // Sin tildes y en minúsculas, para que «codigo» encuentre «código».
   const normal = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
@@ -149,7 +163,15 @@ const comandos: Comando[] = [
     if (!c) return;
     dialogo.close();
     if (c.accion === "tema") document.querySelector<HTMLButtonElement>("[data-cambiar-tema]")?.click();
-    else if (c.url && c.externo) window.open(c.url, "_blank", "noopener");
+    else if (c.accion === "ambiente") document.querySelector<HTMLButtonElement>("[data-ambiente-toggle]")?.click();
+    else if (c.accion === "copiar-md") {
+      const btn = document.querySelector<HTMLButtonElement>('button[command="--copy-md"]');
+      if (btn) btn.click();
+      else {
+        const md = document.getElementById("articulo-md")?.textContent?.trim();
+        if (md) navigator.clipboard.writeText(md).catch(() => {});
+      }
+    } else if (c.url && c.externo) window.open(c.url, "_blank", "noopener");
     else if (c.url) location.href = c.url;
   }
 

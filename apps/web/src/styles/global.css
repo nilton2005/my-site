@@ -41,10 +41,20 @@ a:hover {
 }
 
 h1,
-h2,
-h3 {
+h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
   color: var(--strong);
-  line-height: 1.2;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+h3 {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  color: var(--strong);
+  line-height: 1.25;
   letter-spacing: -0.015em;
   text-wrap: balance;
 }
@@ -61,6 +71,118 @@ kbd,
 pre {
   font-family: var(--font-mono);
   font-size: 0.88em;
+  font-feature-settings: "liga" 0, "calt" 0;
+}
+
+/* Botones editoriales (navegación y acciones del artículo) */
+.boton-editorial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-block-size: 40px;
+  padding-inline: 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--strong);
+  font: 500 14px / 1 var(--font-sans);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s var(--ease),
+    border-color 0.2s var(--ease),
+    color 0.2s var(--ease),
+    box-shadow 0.2s var(--ease),
+    translate 0.2s var(--ease),
+    scale 0.15s var(--ease);
+}
+.boton-editorial:hover {
+  translate: 0 -1px;
+  color: var(--strong);
+}
+.boton-editorial:active {
+  translate: 0 0;
+  scale: 0.98;
+}
+.boton-primario {
+  padding-inline: 22px;
+  background: var(--strong);
+  color: var(--page);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff26, var(--shadow);
+}
+.boton-primario:hover {
+  color: var(--page);
+  box-shadow:
+    inset 0 1px 0 #ffffff26,
+    0 0 0 2px color-mix(in srgb, var(--brand) 55%, transparent),
+    0 10px 22px -12px color-mix(in srgb, var(--strong) 40%, transparent);
+}
+.boton-secundario {
+  padding-inline: 15px;
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--strong);
+}
+.boton-secundario:hover {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+
+/* Teclas de instrumento para los laboratorios y experimentos */
+.tecla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-block-size: 40px;
+  padding-inline: 14px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--strong);
+  font: 500 13.5px / 1.2 var(--font-mono);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 50%, transparent);
+  cursor: pointer;
+  transition:
+    background-color 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    color 0.16s var(--ease),
+    translate 0.12s var(--ease);
+}
+.tecla:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.tecla:active:not(:disabled) {
+  translate: 0 1px;
+}
+.tecla:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+.tecla[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--strong);
+  font-weight: 600;
+}
+.tecla-accion {
+  padding-inline: 18px;
+  border-color: var(--strong);
+  background: var(--strong);
+  color: var(--page);
+  font-family: var(--font-sans);
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 #ffffff24, var(--shadow);
+}
+.tecla-accion:hover:not(:disabled) {
+  border-color: var(--strong);
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 0 0 2px color-mix(in srgb, var(--brand) 55%, transparent);
 }
 
 kbd {

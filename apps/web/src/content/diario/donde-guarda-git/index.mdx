@@ -10,6 +10,10 @@ serie:
 etiquetas: ["git", "sha-1", "git internals", "backend"]
 imagen: ./imagen.png
 imagenAlt: 'Figura isométrica: una hoja con console.log("hola") sale de la máquina git hash-object con el hash 84 72c73b5ad6… estampado, camino al archivador .git/objects/'
+resumen:
+  - "Git funciona como una base clave-valor: separa el nombre del archivo de su contenido en un objeto blob."
+  - "Al contenido se le antepone `blob <bytes>\\0` y se calcula su hash SHA-1 de 40 caracteres; una sola letra distinta cambia casi toda la huella."
+  - "Los 2 primeros caracteres eligen una de las 256 carpetas de `.git/objects/` y los 38 restantes nombran el archivo."
 ---
 
 import Dato from "../../../components/Dato.astro";

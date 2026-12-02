@@ -6,6 +6,10 @@ idioma: en
 traduccion: como-reparte-git-sus-objetos
 rama: where-git-stores-your-code
 etiquetas: ["git", "sha-1", "git internals", "probability", "law of large numbers"]
+resumen:
+  - "Git keeps no counter and never balances folders on purpose: each object lands wherever the first two characters of its hash point."
+  - "Because SHA-1 distributes nearly uniformly across 256 combinations, thousands of objects naturally fill all folders in similar proportions."
+  - "Every individual object remains 100% deterministic while the whole repository stays balanced through statistics."
 ---
 
 import Reparto from "../../../components/figuras/Reparto.astro";

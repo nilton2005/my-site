@@ -15,6 +15,9 @@
     "dev": "pnpm --filter @niltontaco/figuras build && pnpm --filter web dev",
     "build": "pnpm --filter web... build",
     "preview": "pnpm --filter web preview",
-    "check": "pnpm --filter @niltontaco/figuras build && pnpm --filter web check"
+    "check": "pnpm --filter @niltontaco/figuras build && pnpm --filter web check",
+    "audio": "node apps/web/scripts/generar-audio.mjs",
+    "musica": "node apps/web/scripts/generar-musica.mjs",
+    "sincronizar": "node apps/web/scripts/sincronizar-audio.mjs"
   }
 }

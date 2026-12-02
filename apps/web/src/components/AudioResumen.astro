@@ -1,0 +1,679 @@
+---
+// Reproductor de resumen en audio con Modo Inmersivo (foco sincronizado + laboratorios en vivo)
+// y pista ambiental instrumental china opcional para leer en calma fuera del modo inmersivo.
+import { UI, type Idioma } from "../i18n";
+
+export interface HitoAudio {
+  t: number;
+  fin?: number;
+  bloque: { sel?: string; tag?: string; texto?: string };
+  apuntar?: { sel?: string; dentro?: string; texto?: string };
+  accion?: string;
+}
+
+interface Props {
+  src?: string;
+  segundos?: number;
+  hitos?: HitoAudio[];
+  ambienteSrc?: string;
+  idioma: Idioma;
+  modo?: "completo" | "solo-ambiente";
+}
+
+const {
+  src,
+  segundos = 0,
+  hitos = [],
+  ambienteSrc = "/audio/ambiente-chino.mp3",
+  idioma,
+  modo = src ? "completo" : "solo-ambiente",
+} = Astro.props;
+
+const t = UI[idioma].audio;
+
+const fmt = (s: number) => {
+  const total = Math.max(0, Math.round(s));
+  const m = Math.floor(total / 60);
+  const r = String(total % 60).padStart(2, "0");
+  return `${m}:${r}`;
+};
+const duracionInicial = fmt(segundos);
+---
+
+{
+  modo === "completo" && src ? (
+    <div
+      class="audio-resumen"
+      data-audio-resumen
+      data-duracion={segundos}
+      data-hitos={JSON.stringify(hitos)}
+      data-play={t.reproducir}
+      data-pause={t.pausar}
+      data-pagefind-ignore
+    >
+      <button type="button" class="audio-btn" data-audio-toggle aria-label={t.reproducir}>
+        <svg class="ic-play" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M4.5 2.75 13 8l-8.5 5.25V2.75Z" fill="currentColor" />
+        </svg>
+        <svg class="ic-pause" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <rect x="3.5" y="2.8" width="3" height="10.4" rx="0.8" fill="currentColor" />
+          <rect x="9.5" y="2.8" width="3" height="10.4" rx="0.8" fill="currentColor" />
+        </svg>
+      </button>
+
+      <span class="audio-etiqueta">{t.etiqueta}</span>
+
+      <input
+        class="audio-progreso"
+        type="range"
+        min="0"
+        max="100"
+        step="0.1"
+        value="0"
+        aria-label={t.progreso}
+        data-audio-rango
+      />
+
+      <span class="audio-tiempo" data-audio-tiempo>0:00 / {duracionInicial}</span>
+
+      <button type="button" class="audio-vel" data-audio-vel aria-label={t.velocidad}>1×</button>
+
+      <button
+        type="button"
+        class="audio-pill"
+        data-inmersivo-toggle
+        aria-pressed="true"
+        title={t.inmersivoInfo}
+      >
+        <span class="dot" aria-hidden="true"></span>
+        <span>{t.inmersivo}</span>
+      </button>
+
+      <span class="sep" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="audio-pill"
+        data-ambiente-toggle
+        aria-pressed="false"
+        title={t.ambienteInfo}
+      >
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            d="M6.5 12.2a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0Zm0 0V4.4l6-1.4v7.7m0 0a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>{t.ambiente}</span>
+      </button>
+
+      <audio preload="none" src={src} data-audio-el></audio>
+      <audio preload="none" loop src={ambienteSrc} data-ambiente-el></audio>
+      <noscript>
+        <audio controls preload="metadata" src={src}></audio>
+      </noscript>
+    </div>
+  ) : (
+    <div class="audio-resumen solo-ambiente" data-audio-resumen data-pagefind-ignore>
+      <button
+        type="button"
+        class="audio-pill"
+        data-ambiente-toggle
+        aria-pressed="false"
+        title={t.ambienteInfo}
+      >
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            d="M6.5 12.2a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0Zm0 0V4.4l6-1.4v7.7m0 0a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>{t.ambiente}</span>
+      </button>
+      <audio preload="none" loop src={ambienteSrc} data-ambiente-el></audio>
+    </div>
+  )
+}
+
+<script>
+  type SelectorHito = { sel?: string; tag?: string; dentro?: string; texto?: string };
+  type Hito = {
+    t: number;
+    fin?: number;
+    bloque: SelectorHito;
+    apuntar?: SelectorHito;
+    accion?: string;
+  };
+  const VELOCIDADES = [1, 1.25, 1.5];
+  const VOL_AMBIENTE = 0.22;
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  const fmt = (s: number) => {
+    const total = Math.max(0, Math.floor(s));
+    const m = Math.floor(total / 60);
+    const r = String(total % 60).padStart(2, "0");
+    return `${m}:${r}`;
+  };
+
+  function scrollIntoViewAsync(element: Element, options: ScrollIntoViewOptions, scroller: Window = window): Promise<void> {
+    const result = element.scrollIntoView(options) as unknown;
+    if (result instanceof Promise) return result;
+    return new Promise((resolve) => {
+      let timeoutId: number;
+      const finish = () => {
+        clearTimeout(timeoutId);
+        scroller.removeEventListener("scrollend", finish);
+        scroller.removeEventListener("scroll", onScroll);
+        resolve();
+      };
+      const onScroll = () => {
+        clearTimeout(timeoutId);
+        timeoutId = window.setTimeout(finish, 120);
+      };
+      scroller.addEventListener("scrollend", finish, { once: true });
+      scroller.addEventListener("scroll", onScroll, { passive: true });
+      timeoutId = window.setTimeout(finish, 120);
+    });
+  }
+
+  for (const box of document.querySelectorAll<HTMLElement>("[data-audio-resumen]")) {
+    const el = box.querySelector<HTMLAudioElement>("[data-audio-el]");
+    const toggle = box.querySelector<HTMLButtonElement>("[data-audio-toggle]");
+    const rango = box.querySelector<HTMLInputElement>("[data-audio-rango]");
+    const tiempo = box.querySelector<HTMLElement>("[data-audio-tiempo]");
+    const vel = box.querySelector<HTMLButtonElement>("[data-audio-vel]");
+    const inmBtn = box.querySelector<HTMLButtonElement>("[data-inmersivo-toggle]");
+    const ambBtn = box.querySelector<HTMLButtonElement>("[data-ambiente-toggle]");
+    const ambEl = box.querySelector<HTMLAudioElement>("[data-ambiente-el]");
+    const puntero = document.querySelector<HTMLElement>("[data-puntero-voz]");
+    const articuloEl = document.querySelector<HTMLElement>(".articulo");
+
+    let fadeRaf = 0;
+    const fadeVol = (target: HTMLAudioElement, to: number, ms: number, alTerminar?: () => void) => {
+      cancelAnimationFrame(fadeRaf);
+      const from = target.volume;
+      const inicio = performance.now();
+      const paso = (ahora: number) => {
+        const k = Math.min(1, (ahora - inicio) / ms);
+        target.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+        if (k < 1) fadeRaf = requestAnimationFrame(paso);
+        else alTerminar?.();
+      };
+      fadeRaf = requestAnimationFrame(paso);
+    };
+
+    const apagarAmbiente = () => {
+      if (!ambEl || !ambBtn) return;
+      ambBtn.setAttribute("aria-pressed", "false");
+      if (!ambEl.paused) {
+        fadeVol(ambEl, 0, 320, () => {
+          ambEl.pause();
+        });
+      }
+    };
+
+    let actualApuntado: HTMLElement | null = null;
+
+    const ocultarPuntero = () => {
+      actualApuntado = null;
+      if (puntero) delete puntero.dataset.activo;
+    };
+
+    const limpiarFoco = () => {
+      delete document.documentElement.dataset.inmersivo;
+      for (const nodo of document.querySelectorAll<HTMLElement>("[data-foco-inmersivo]")) {
+        nodo.removeAttribute("data-foco-inmersivo");
+      }
+      for (const nodo of document.querySelectorAll<HTMLElement>("[data-apuntado]")) {
+        nodo.removeAttribute("data-apuntado");
+      }
+      ocultarPuntero();
+    };
+
+    ambBtn?.addEventListener("click", async () => {
+      if (!ambEl) return;
+      if (ambEl.paused) {
+        if (el && !el.paused) {
+          el.pause();
+          limpiarFoco();
+        }
+        ambEl.volume = 0;
+        try {
+          await ambEl.play();
+          ambBtn.setAttribute("aria-pressed", "true");
+          fadeVol(ambEl, VOL_AMBIENTE, 500);
+        } catch {}
+      } else {
+        apagarAmbiente();
+      }
+    });
+
+    if (!el || !toggle || !rango || !tiempo || !vel) continue;
+
+    const duracionBase = Number(box.dataset.duracion || "0");
+    const hitos: Hito[] = JSON.parse(box.dataset.hitos || "[]");
+    const txtPlay = box.dataset.play || "Play";
+    const txtPause = box.dataset.pause || "Pause";
+
+    let velIdx = 0;
+    let inmersivoActivo = true;
+    let ultimoHito = -1;
+    let currentScrollId = 0;
+    let programmaticScrolling = false;
+    let scrollTimer = 0;
+
+    const prosa = document.querySelector<HTMLElement>(".articulo .prosa");
+    const labHuella = prosa?.querySelector<HTMLElement>("[data-lab-huella]") ?? null;
+    const labCajones = prosa?.querySelector<HTMLElement>("[data-lab-cajones]") ?? null;
+
+    const buscarElemento = (raiz: ParentNode | null, spec?: SelectorHito): HTMLElement | null => {
+      if (!raiz || !spec) return null;
+      if (spec.sel) return raiz.querySelector<HTMLElement>(spec.sel);
+      const etiqueta = spec.dentro ?? spec.tag;
+      if (!etiqueta) return null;
+      const candidatos = [...raiz.querySelectorAll<HTMLElement>(etiqueta)];
+      if (!spec.texto) return candidatos[0] ?? null;
+      return candidatos.find((c) => (c.textContent ?? "").includes(spec.texto!)) ?? null;
+    };
+
+    const posicionarPuntero = () => {
+      if (!puntero || !articuloEl || !inmersivoActivo || el.paused || !actualApuntado) {
+        if (puntero) delete puntero.dataset.activo;
+        return;
+      }
+      const rA = articuloEl.getBoundingClientRect();
+      const rT = actualApuntado.getBoundingClientRect();
+      if (rT.height === 0 && rT.width === 0) {
+        delete puntero.dataset.activo;
+        return;
+      }
+      const y = rT.top - rA.top + Math.min(14, rT.height * 0.5) - 8;
+      puntero.style.transform = `translate3d(0, ${Math.max(0, Math.round(y))}px, 0)`;
+      puntero.dataset.activo = "";
+    };
+
+    const marcarApuntado = (objetivo: HTMLElement | null) => {
+      for (const nodo of document.querySelectorAll<HTMLElement>("[data-apuntado]")) {
+        nodo.removeAttribute("data-apuntado");
+      }
+      actualApuntado = objetivo;
+      if (objetivo) {
+        objetivo.setAttribute("data-apuntado", "");
+      }
+      posicionarPuntero();
+    };
+
+    const aplicarHito = async (idx: number, forzarScroll = false) => {
+      if (idx < 0 || !hitos[idx] || !prosa) return;
+      const hito = hitos[idx]!;
+      const bloqueInterno = buscarElemento(prosa, hito.bloque);
+      const bloqueRaiz = (bloqueInterno?.closest(".prosa > *") as HTMLElement | null) ?? bloqueInterno;
+      if (!bloqueRaiz) return;
+
+      document.documentElement.dataset.inmersivo = "";
+      for (const nodo of document.querySelectorAll<HTMLElement>("[data-foco-inmersivo]")) {
+        nodo.removeAttribute("data-foco-inmersivo");
+      }
+      bloqueRaiz.setAttribute("data-foco-inmersivo", "");
+      const prev = bloqueRaiz.previousElementSibling as HTMLElement | null;
+      if (prev && (prev.tagName === "H2" || prev.tagName === "H3")) {
+        prev.setAttribute("data-foco-inmersivo", "");
+      }
+
+      const alcance = bloqueInterno ?? bloqueRaiz;
+      let apuntado = buscarElemento(alcance, hito.apuntar) ?? buscarElemento(prosa, hito.apuntar);
+      marcarApuntado(apuntado ?? bloqueRaiz);
+
+      const scrollTarget = apuntado ?? bloqueRaiz;
+      const rect = scrollTarget.getBoundingClientRect();
+      const fueraDeZona = forzarScroll || rect.top < 110 || rect.bottom > innerHeight - 100;
+
+      const scrollId = ++currentScrollId;
+      if (fueraDeZona) {
+        programmaticScrolling = true;
+        clearTimeout(scrollTimer);
+        await scrollIntoViewAsync(scrollTarget, {
+          behavior: reduceMotion.matches ? "instant" : "smooth",
+          block: "center",
+        });
+        scrollTimer = window.setTimeout(() => {
+          programmaticScrolling = false;
+        }, 90);
+      }
+
+      if (scrollId !== currentScrollId || !inmersivoActivo || el.paused) return;
+
+      if (hito.accion?.startsWith("huella:") && labHuella) {
+        labHuella.dispatchEvent(new CustomEvent("lab:cue", { detail: hito.accion }));
+      } else if (hito.accion?.startsWith("cajones:") && labCajones) {
+        labCajones.dispatchEvent(new CustomEvent("lab:cue", { detail: hito.accion }));
+      }
+
+      // Algunos elementos (como .huella .uno/.dos en LabCajones) nacen tras lab:cue; los re-buscamos al cuadro siguiente.
+      requestAnimationFrame(() => {
+        if (scrollId !== currentScrollId || !inmersivoActivo || el.paused) return;
+        const nuevoApuntado = buscarElemento(alcance, hito.apuntar) ?? buscarElemento(prosa, hito.apuntar);
+        if (nuevoApuntado && nuevoApuntado !== actualApuntado) {
+          marcarApuntado(nuevoApuntado);
+        } else {
+          posicionarPuntero();
+        }
+      });
+    };
+
+    const hitoActual = (segundosActuales: number) => {
+      let idx = -1;
+      for (let i = 0; i < hitos.length; i++) {
+        if (segundosActuales >= hitos[i]!.t) idx = i;
+      }
+      return idx;
+    };
+
+    const totalSeg = () => (Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duracionBase);
+
+    const pintar = () => {
+      const total = totalSeg();
+      const actual = el.currentTime || 0;
+      const pct = total > 0 ? Math.min(100, (actual / total) * 100) : 0;
+      rango.value = pct.toFixed(1);
+      rango.style.setProperty("--p", `${pct.toFixed(1)}%`);
+      tiempo.textContent = `${fmt(actual)} / ${fmt(total)}`;
+    };
+
+    const marcarEstado = (sonando: boolean) => {
+      box.toggleAttribute("data-sonando", sonando);
+      toggle.setAttribute("aria-label", sonando ? txtPause : txtPlay);
+      if (!sonando) {
+        limpiarFoco();
+        ultimoHito = -1;
+      }
+    };
+
+    toggle.addEventListener("click", async () => {
+      if (el.paused) {
+        apagarAmbiente();
+        try {
+          await el.play();
+        } catch {}
+      } else {
+        el.pause();
+      }
+    });
+
+    inmBtn?.addEventListener("click", () => {
+      inmersivoActivo = !inmersivoActivo;
+      inmBtn.setAttribute("aria-pressed", String(inmersivoActivo));
+      if (!inmersivoActivo) {
+        limpiarFoco();
+      } else if (!el.paused) {
+        const idx = hitoActual(el.currentTime || 0);
+        ultimoHito = idx;
+        void aplicarHito(idx, true);
+      }
+    });
+
+    const cederAlUsuario = () => {
+      if (!inmersivoActivo || el.paused || programmaticScrolling) return;
+      inmersivoActivo = false;
+      inmBtn?.setAttribute("aria-pressed", "false");
+      limpiarFoco();
+    };
+    addEventListener("wheel", cederAlUsuario, { passive: true });
+    addEventListener("touchmove", cederAlUsuario, { passive: true });
+    addEventListener("keydown", (e) => {
+      if (!["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End"].includes(e.key)) return;
+      if ((e.target as HTMLElement)?.closest("input, textarea, [contenteditable]")) return;
+      cederAlUsuario();
+    });
+    addEventListener("resize", posicionarPuntero);
+
+    el.addEventListener("play", () => {
+      marcarEstado(true);
+      if (inmersivoActivo && hitos.length > 0) {
+        const idx = hitoActual(el.currentTime || 0);
+        ultimoHito = idx;
+        void aplicarHito(idx, true);
+      }
+    });
+    el.addEventListener("pause", () => marcarEstado(false));
+    el.addEventListener("ended", () => {
+      marcarEstado(false);
+      el.currentTime = 0;
+      pintar();
+    });
+    el.addEventListener("timeupdate", () => {
+      pintar();
+      if (el.paused || !inmersivoActivo || hitos.length === 0) return;
+      const idx = hitoActual(el.currentTime || 0);
+      if (idx !== ultimoHito) {
+        ultimoHito = idx;
+        void aplicarHito(idx);
+      }
+    });
+    el.addEventListener("loadedmetadata", pintar);
+
+    rango.addEventListener("input", () => {
+      const total = totalSeg();
+      if (total > 0) {
+        el.currentTime = (Number(rango.value) / 100) * total;
+        pintar();
+        if (!el.paused && inmersivoActivo && hitos.length > 0) {
+          const idx = hitoActual(el.currentTime);
+          ultimoHito = idx;
+          void aplicarHito(idx, true);
+        }
+      }
+    });
+
+    vel.addEventListener("click", () => {
+      velIdx = (velIdx + 1) % VELOCIDADES.length;
+      const v = VELOCIDADES[velIdx]!;
+      el.playbackRate = v;
+      vel.textContent = `${v}×`;
+    });
+  }
+</script>
+
+<style>
+  .audio-resumen {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 0 22px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    transition: box-shadow 0.25s var(--ease), border-color 0.25s var(--ease), background-color 0.25s var(--ease);
+  }
+  .audio-resumen[data-sonando] {
+    position: sticky;
+    top: 12px;
+    z-index: 22;
+    border-color: var(--line-strong);
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: var(--shadow);
+  }
+  .audio-resumen.solo-ambiente {
+    display: inline-flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .audio-btn {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--strong);
+    color: var(--page);
+    cursor: pointer;
+    transition: scale 0.15s var(--ease), background-color 0.2s var(--ease);
+  }
+  .audio-btn:hover {
+    background: var(--accent);
+  }
+  .audio-btn:active {
+    scale: 0.94;
+  }
+  .ic-pause {
+    display: none;
+  }
+  .audio-resumen[data-sonando] .ic-play {
+    display: none;
+  }
+  .audio-resumen[data-sonando] .ic-pause {
+    display: block;
+  }
+
+  .audio-etiqueta {
+    color: var(--strong);
+    font: 500 13.5px / 1 var(--font-sans);
+    white-space: nowrap;
+  }
+
+  .audio-progreso {
+    --p: 0%;
+    flex: 1 1 100px;
+    min-inline-size: 72px;
+    block-size: 20px;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  .audio-progreso::-webkit-slider-runnable-track {
+    block-size: 2px;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--accent) var(--p), var(--line-strong) var(--p));
+  }
+  .audio-progreso::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-top: -4px;
+    border-radius: 50%;
+    background: var(--strong);
+    border: 2px solid var(--surface);
+    box-shadow: 0 0 0 1px var(--line-strong);
+  }
+  .audio-progreso::-moz-range-track {
+    block-size: 2px;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+  .audio-progreso::-moz-range-progress {
+    block-size: 2px;
+    border-radius: 999px;
+    background: var(--accent);
+  }
+  .audio-progreso::-moz-range-thumb {
+    inline-size: 10px;
+    block-size: 10px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background: var(--strong);
+  }
+
+  .audio-tiempo {
+    color: var(--muted);
+    font: 500 12px / 1 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .audio-vel,
+  .audio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-block-size: 28px;
+    padding-inline: 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--page);
+    color: var(--text);
+    font: 500 12px / 1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: border-color 0.16s var(--ease), color 0.16s var(--ease), background-color 0.16s var(--ease);
+  }
+  .audio-vel {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .audio-vel:hover,
+  .audio-pill:hover {
+    border-color: var(--accent);
+    color: var(--strong);
+  }
+  .audio-pill[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--strong);
+  }
+  .audio-pill .dot {
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    background: var(--line-strong);
+    transition: background-color 0.16s var(--ease);
+  }
+  .audio-pill[aria-pressed="true"] .dot {
+    background: var(--accent);
+  }
+  .solo-ambiente .audio-pill {
+    min-block-size: 38px;
+    padding-inline: 14px;
+    border-color: var(--line-strong);
+    background: var(--surface);
+    font-size: 13.5px;
+  }
+  .sep {
+    inline-size: 1px;
+    block-size: 16px;
+    background: var(--line);
+  }
+
+  @media (max-width: 640px) {
+    .audio-resumen:not(.solo-ambiente) {
+      border-radius: var(--radius);
+    }
+    .sep {
+      display: none;
+    }
+  }
+
+  @media (scripting: none) {
+    .audio-btn,
+    .audio-etiqueta,
+    .audio-progreso,
+    .audio-tiempo,
+    .audio-vel,
+    .audio-pill,
+    .sep {
+      display: none;
+    }
+    .audio-resumen {
+      border-radius: var(--radius-sm);
+    }
+  }
+</style>

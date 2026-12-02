@@ -23,34 +23,35 @@ const { titulo, descripcion, fecha, serie, idioma, rama, avance } = articulo.dat
 <style>
   .tarjeta {
     position: relative;
-    padding: 20px 22px;
-    border-radius: var(--radius);
-    background: var(--surface);
-    box-shadow: var(--shadow);
-    transition: transform 0.25s var(--ease);
-  }
-  .tarjeta:hover {
-    transform: translateY(-2px);
+    padding: 20px 0 22px;
+    border-top: 1px solid var(--line);
   }
   .rotulo {
     margin: 0;
   }
   h3 {
     margin: 6px 0 6px;
-    font-size: 1.25rem;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.4rem;
+    line-height: 1.25;
   }
   h3 a {
     text-decoration: none;
+    transition: color 0.2s var(--ease);
+  }
+  .tarjeta:hover h3 a {
+    color: var(--accent);
   }
   /* toda la tarjeta es clicable */
   h3 a::after {
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: inherit;
   }
   .descripcion {
     margin: 0;
     font-size: 15.5px;
+    color: var(--text);
   }
 </style>

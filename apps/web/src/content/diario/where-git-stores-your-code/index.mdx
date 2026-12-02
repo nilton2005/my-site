@@ -11,6 +11,10 @@ serie:
 etiquetas: ["git", "sha-1", "git internals", "backend"]
 imagen: ./imagen.png
 imagenAlt: 'Isometric figure: a sheet with console.log("hola") comes out of the git hash-object machine stamped with the hash 84 72c73b5ad6…, on its way to the .git/objects/ cabinet'
+resumen:
+  - "Git works like a key-value database: it separates a file's name from its content inside a blob object."
+  - "It prepends `blob <bytes>\\0` to the content and hashes it with SHA-1 into 40 hex characters; changing one letter flips almost the entire hash."
+  - "The first 2 characters pick one of 256 folders inside `.git/objects/` and the remaining 38 become the filename."
 ---
 
 import Dato from "../../../components/Dato.astro";

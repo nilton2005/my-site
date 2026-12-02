@@ -1,0 +1,554 @@
+{
+  "donde-guarda-git": {
+    "src": "/audio/donde-guarda-git.wav",
+    "segundos": 300,
+    "hitos": [
+      {
+        "t": 0,
+        "fin": 11.09,
+        "bloque": {
+          "tag": "p",
+          "texto": "git add hola.js"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "git add hola.js"
+        }
+      },
+      {
+        "t": 11.47,
+        "fin": 22.41,
+        "bloque": {
+          "tag": "p",
+          "texto": "git add hola.js"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "objects/"
+        }
+      },
+      {
+        "t": 22.79,
+        "fin": 34.42,
+        "bloque": {
+          "tag": "p",
+          "texto": "base de datos clave-valor"
+        },
+        "apuntar": {
+          "dentro": "strong",
+          "texto": "Git es una base de datos clave-valor"
+        },
+        "accion": "huella:0"
+      },
+      {
+        "t": 34.8,
+        "fin": 46.17,
+        "bloque": {
+          "sel": "[data-lab-huella]"
+        },
+        "apuntar": {
+          "sel": ".mesa-escena"
+        },
+        "accion": "huella:1"
+      },
+      {
+        "t": 46.55,
+        "fin": 57.79,
+        "bloque": {
+          "tag": "p",
+          "texto": "objeto de tipo"
+        },
+        "apuntar": {
+          "dentro": "strong",
+          "texto": "blob"
+        }
+      },
+      {
+        "t": 58.17,
+        "fin": 70.37,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "cp hola.js copia.js"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "cp hola.js copia.js"
+        },
+        "accion": "huella:2"
+      },
+      {
+        "t": 70.75,
+        "fin": 84.43,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "cp hola.js copia.js"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "8472c73b5ad6a5727750f015fbff152a72ecea74"
+        }
+      },
+      {
+        "t": 84.81,
+        "fin": 97.03,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "blob 21\\0"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "blob 21\\0"
+        }
+      },
+      {
+        "t": 97.41,
+        "fin": 111.74,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "sha1sum"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "sha1sum"
+        }
+      },
+      {
+        "t": 112.12,
+        "fin": 125.26,
+        "bloque": {
+          "sel": ".nota"
+        },
+        "apuntar": {
+          "sel": ".nota"
+        }
+      },
+      {
+        "t": 125.64,
+        "fin": 138.72,
+        "bloque": {
+          "tag": "ol",
+          "texto": "Relleno."
+        },
+        "apuntar": {
+          "dentro": "li",
+          "texto": "Relleno."
+        }
+      },
+      {
+        "t": 139.1,
+        "fin": 152.02,
+        "bloque": {
+          "tag": "ol",
+          "texto": "Rondas."
+        },
+        "apuntar": {
+          "dentro": "li",
+          "texto": "Rondas."
+        }
+      },
+      {
+        "t": 152.4,
+        "fin": 166.69,
+        "bloque": {
+          "tag": "ol",
+          "texto": "Resultado."
+        },
+        "apuntar": {
+          "dentro": "li",
+          "texto": "Resultado."
+        }
+      },
+      {
+        "t": 167.07,
+        "fin": 181.25,
+        "bloque": {
+          "tag": "p",
+          "texto": "efecto avalancha"
+        },
+        "apuntar": {
+          "dentro": "strong",
+          "texto": "efecto avalancha"
+        }
+      },
+      {
+        "t": 181.63,
+        "fin": 194.99,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "1205862a36ce6a8828b9e4072113870b3be8df7b"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "Hola"
+        },
+        "accion": "huella:3"
+      },
+      {
+        "t": 195.37,
+        "fin": 206.44,
+        "bloque": {
+          "tag": "p",
+          "texto": "curiosidad"
+        },
+        "apuntar": {
+          "dentro": ".dato-boton",
+          "texto": "historia"
+        }
+      },
+      {
+        "t": 206.82,
+        "fin": 220.29,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "ls .git/objects/84/"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "git hash-object -w hola.js"
+        }
+      },
+      {
+        "t": 220.67,
+        "fin": 234.2,
+        "bloque": {
+          "tag": "p",
+          "texto": "256 carpetas posibles"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "00"
+        }
+      },
+      {
+        "t": 234.58,
+        "fin": 246.56,
+        "bloque": {
+          "sel": "[data-lab-cajones]"
+        },
+        "apuntar": {
+          "sel": ".huella .uno"
+        },
+        "accion": "cajones:2"
+      },
+      {
+        "t": 246.94,
+        "fin": 260.15,
+        "bloque": {
+          "sel": "[data-lab-cajones]"
+        },
+        "apuntar": {
+          "sel": ".huella .dos"
+        },
+        "accion": "cajones:3"
+      },
+      {
+        "t": 260.53,
+        "fin": 272.16,
+        "bloque": {
+          "sel": ".pausa"
+        },
+        "apuntar": {
+          "sel": ".pausa .pregunta"
+        }
+      },
+      {
+        "t": 272.54,
+        "fin": 287,
+        "bloque": {
+          "sel": ".tabla"
+        },
+        "apuntar": {
+          "sel": ".tabla"
+        }
+      },
+      {
+        "t": 287.38,
+        "fin": 299.99,
+        "bloque": {
+          "tag": "p",
+          "texto": "git cat-file"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "git cat-file"
+        }
+      }
+    ]
+  },
+  "where-git-stores-your-code": {
+    "src": "/audio/where-git-stores-your-code.wav",
+    "segundos": 276,
+    "hitos": [
+      {
+        "t": 0,
+        "fin": 11.18,
+        "bloque": {
+          "tag": "p",
+          "texto": "git add hola.js"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "git add hola.js"
+        }
+      },
+      {
+        "t": 11.56,
+        "fin": 23.91,
+        "bloque": {
+          "tag": "p",
+          "texto": "git add hola.js"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "objects/"
+        }
+      },
+      {
+        "t": 24.29,
+        "fin": 36.34,
+        "bloque": {
+          "tag": "p",
+          "texto": "key-value database"
+        },
+        "apuntar": {
+          "dentro": "strong",
+          "texto": "Git is a key-value database"
+        },
+        "accion": "huella:0"
+      },
+      {
+        "t": 36.72,
+        "fin": 47.1,
+        "bloque": {
+          "sel": "[data-lab-huella]"
+        },
+        "apuntar": {
+          "sel": ".mesa-escena"
+        },
+        "accion": "huella:1"
+      },
+      {
+        "t": 47.48,
+        "fin": 59.51,
+        "bloque": {
+          "tag": "p",
+          "texto": "object of type"
+        },
+        "apuntar": {
+          "dentro": "strong",
+          "texto": "blob"
+        }
+      },
+      {
+        "t": 59.89,
+        "fin": 71.78,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "cp hola.js copia.js"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "cp hola.js copia.js"
+        },
+        "accion": "huella:2"
+      },
+      {
+        "t": 72.16,
+        "fin": 84.92,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "cp hola.js copia.js"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "8472c73b5ad6a5727750f015fbff152a72ecea74"
+        }
+      },
+      {
+        "t": 85.3,
+        "fin": 97.47,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "blob 21\\0"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "blob 21\\0"
+        }
+      },
+      {
+        "t": 97.85,
+        "fin": 108.67,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "sha1sum"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "sha1sum"
+        }
+      },
+      {
+        "t": 109.05,
+        "fin": 119.28,
+        "bloque": {
+          "sel": ".nota"
+        },
+        "apuntar": {
+          "sel": ".nota"
+        }
+      },
+      {
+        "t": 119.66,
+        "fin": 132.11,
+        "bloque": {
+          "tag": "ol",
+          "texto": "Padding."
+        },
+        "apuntar": {
+          "dentro": "li",
+          "texto": "Padding."
+        }
+      },
+      {
+        "t": 132.49,
+        "fin": 143.24,
+        "bloque": {
+          "tag": "ol",
+          "texto": "Rounds."
+        },
+        "apuntar": {
+          "dentro": "li",
+          "texto": "Rounds."
+        }
+      },
+      {
+        "t": 143.62,
+        "fin": 156.44,
+        "bloque": {
+          "tag": "ol",
+          "texto": "Result."
+        },
+        "apuntar": {
+          "dentro": "li",
+          "texto": "Result."
+        }
+      },
+      {
+        "t": 156.82,
+        "fin": 167.89,
+        "bloque": {
+          "tag": "p",
+          "texto": "avalanche effect"
+        },
+        "apuntar": {
+          "dentro": "strong",
+          "texto": "avalanche effect"
+        }
+      },
+      {
+        "t": 168.27,
+        "fin": 180.35,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "1205862a36ce6a8828b9e4072113870b3be8df7b"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "Hola"
+        },
+        "accion": "huella:3"
+      },
+      {
+        "t": 180.74,
+        "fin": 192.33,
+        "bloque": {
+          "tag": "p",
+          "texto": "curious"
+        },
+        "apuntar": {
+          "dentro": ".dato-boton",
+          "texto": "history"
+        }
+      },
+      {
+        "t": 192.71,
+        "fin": 205.88,
+        "bloque": {
+          "tag": ".codigo",
+          "texto": "ls .git/objects/84/"
+        },
+        "apuntar": {
+          "dentro": ".line",
+          "texto": "git hash-object -w hola.js"
+        }
+      },
+      {
+        "t": 206.26,
+        "fin": 218.51,
+        "bloque": {
+          "tag": "p",
+          "texto": "256 possible folders"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "00"
+        }
+      },
+      {
+        "t": 218.89,
+        "fin": 229.53,
+        "bloque": {
+          "sel": "[data-lab-cajones]"
+        },
+        "apuntar": {
+          "sel": ".huella .uno"
+        },
+        "accion": "cajones:2"
+      },
+      {
+        "t": 229.91,
+        "fin": 242.08,
+        "bloque": {
+          "sel": "[data-lab-cajones]"
+        },
+        "apuntar": {
+          "sel": ".huella .dos"
+        },
+        "accion": "cajones:3"
+      },
+      {
+        "t": 242.46,
+        "fin": 252.06,
+        "bloque": {
+          "sel": ".pausa"
+        },
+        "apuntar": {
+          "sel": ".pausa .pregunta"
+        }
+      },
+      {
+        "t": 252.44,
+        "fin": 265.19,
+        "bloque": {
+          "sel": ".tabla"
+        },
+        "apuntar": {
+          "sel": ".tabla"
+        }
+      },
+      {
+        "t": 265.57,
+        "fin": 276.18,
+        "bloque": {
+          "tag": "p",
+          "texto": "git cat-file"
+        },
+        "apuntar": {
+          "dentro": "code",
+          "texto": "git cat-file"
+        }
+      }
+    ]
+  }
+}

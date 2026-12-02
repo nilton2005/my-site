@@ -26,6 +26,8 @@ const diario = defineCollection({
       traduccion: z.string().optional(),
       // Carpeta del artículo del que esta es una rama (profundiza en una duda de ese artículo).
       rama: z.string().optional(),
+      // Tres puntos clave para lectores sin tiempo («La idea en 30 s»).
+      resumen: z.array(z.string()).min(2).max(4).optional(),
     }),
 });
 

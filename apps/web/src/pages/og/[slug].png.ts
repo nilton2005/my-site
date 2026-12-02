@@ -21,8 +21,8 @@ const TINTA = "#2a2612";
 const BANANA = "#f3ca47";
 const PAPEL = "#f3eed8";
 const FUENTES = [
-  { name: "Inter", data: fuente("@fontsource/inter/files/inter-latin-400-normal.woff"), weight: 400 as const },
-  { name: "Inter", data: fuente("@fontsource/inter/files/inter-latin-700-normal.woff"), weight: 700 as const },
+  { name: "Newsreader", data: fuente("@fontsource/newsreader/files/newsreader-latin-600-normal.woff"), weight: 600 as const },
+  { name: "Sans", data: fuente("@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff"), weight: 400 as const },
   { name: "Mono", data: fuente("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff"), weight: 500 as const },
 ];
 
@@ -86,7 +86,7 @@ export const GET: APIRoute = async ({ props }) => {
   const arbol = h(
     "div",
     {
-      width: 1200 - 128, height: 630 - 112, paddingTop: 56, paddingBottom: 56, paddingLeft: 64, paddingRight: 64, flexDirection: "column", background: TINTA, fontFamily: "Inter", color: PAPEL,
+      width: 1200 - 128, height: 630 - 112, paddingTop: 56, paddingBottom: 56, paddingLeft: 64, paddingRight: 64, flexDirection: "column", background: TINTA, fontFamily: "Sans", color: PAPEL,
       // La escena va de fondo del contenedor (un elemento absoluto quedaría por encima del texto en satori)
       ...(fondo && { backgroundImage: `url(${fondo})`, backgroundSize: "1200px 630px" }),
     },
@@ -99,7 +99,7 @@ export const GET: APIRoute = async ({ props }) => {
     h(
       "div",
       { width: "100%", flexGrow: 1, flexDirection: "column", justifyContent: "center" },
-      h("div", { fontSize: largo, fontWeight: 700, lineHeight: 1.05, letterSpacing: -2, marginBottom: 24, maxWidth: ancho }, data.titulo),
+      h("div", { fontFamily: "Newsreader", fontSize: largo, fontWeight: 600, lineHeight: 1.08, letterSpacing: -1.5, marginBottom: 24, maxWidth: ancho }, data.titulo),
       h("div", { fontSize: fondo ? 25 : 30, lineHeight: 1.35, color: "#c9c4a8", maxWidth: ancho }, data.descripcion),
     ),
     h(

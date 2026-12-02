@@ -6,9 +6,15 @@ idioma: es
 traduccion: law-of-large-numbers
 rama: donde-guarda-git
 etiquetas: ["probabilidad", "ley de los grandes números", "git internals", "estadística"]
+resumen:
+  - "Al lanzar una moneda muchas veces, la diferencia absoluta frente a la mitad sigue creciendo (como √n), pero su proporción frente al total se encoge."
+  - "La ley de los grandes números no compensa tiradas pasadas: simplemente diluye las rachas dentro de un volumen mucho mayor."
+  - "En Git pasa igual: con 1 000 000 de objetos la diferencia entre carpetas es de cientos, pero representa apenas un pequeño porcentaje del promedio."
 ---
 
 import Grafica from "../../../components/figuras/GraficasGrandesNumeros.astro";
+import MonedaEnVivo from "../../../components/figuras/MonedaEnVivo.astro";
+import CarpetasEnVivo from "../../../components/figuras/CarpetasEnVivo.astro";
 import Dato from "../../../components/Dato.astro";
 import Nota from "../../../components/Nota.astro";
 import { curiosos, historia, usos } from "./datos.ts";
@@ -30,27 +36,30 @@ La diferencia **creció**, de 131 a 296 objetos, pero en proporción **se achic�
 
 ## Cinco monedas, cien mil lanzamientos
 
-Lancé una moneda virtual 100 000 veces, cinco veces seguidas (cinco «corridas»), y anoté la proporción de caras después de 1 lanzamiento, de 2, de 3… hasta 100 000. El eje horizontal usa escala logarítmica para que se vean por igual los primeros lanzamientos y los últimos.
+Antes de las fórmulas, pruébalo. Esta moneda se lanza en tu navegador: empieza con «Lanzar 1» y sigue con los botones hacia la derecha.
 
-<Grafica grafica="proporcion" idioma="es" />
+<MonedaEnVivo idioma="es" />
 
-Tres cosas que se ven:
+Mira las dos cifras grandes:
 
-- Al principio las líneas se desparraman entre 0 % y 100 %. Con un solo lanzamiento la proporción solo puede ser 0 % o 100 %.
-- Después se van cerrando, y la banda amarilla (un desvío típico, que explico enseguida) se angosta con ellas.
-- Al final las cinco terminan cerca del 50 %: entre 49,80 % y 50,01 %. Ninguna llegó a 50 *exacto*, y no tenía por qué.
+- **El % de caras** salta mucho al principio (con un solo lanzamiento solo puede ser 0 % o 100 %) y después la aguja se queda quieta cerca del 50 %.
+- **Las caras de más o de menos** hacen lo contrario: con 10 lanzamientos andan por ±1 o ±2, y con 100 000 suelen ir por las centenas.
+
+Yo hice lo mismo cinco veces, con 100 000 lanzamientos cada vez (cinco «corridas», con semilla fija para que salgan siempre iguales). Las cinco terminaron cerca del 50 %: entre 49,80 % y 50,01 %. Ninguna llegó a 50 *exacto*, y no tenía por qué.
+
+<Grafica grafica="proporcion" idioma="es" plegada />
 
 Y ningún lanzamiento «corrigió» a otro. Lo que pasa es que cada lanzamiento nuevo pesa menos: el lanzamiento 100 000 mueve la proporción 0,001 puntos como máximo; el lanzamiento 10 la mueve hasta 10.
 
 ## La misma moneda, vista en caras
 
-Ahora, con las mismas cinco corridas, mira otra cosa: no el porcentaje, sino cuántas caras hay **de más o de menos** respecto a la mitad. Si en 1 000 lanzamientos salen 520 caras, la diferencia es +20.
+Ahora mira la cifra de la derecha: no el porcentaje, sino cuántas caras hay **de más o de menos** respecto a la mitad. Si en 1 000 lanzamientos salen 520 caras, la diferencia es +20.
 
-<Grafica grafica="diferencia" idioma="es" />
+Aquí pasa lo contrario: la diferencia **crece** en vez de achicarse. En mis cinco corridas, la que terminó más lejos, la de la semilla 42, acabó con 202 caras menos de la mitad (49 798 de 100 000). En proporción es apenas un 0,2 % de diferencia, pero en caras absolutas es mucho más que lo que había en los primeros lanzamientos.
 
-Aquí pasa lo contrario: las líneas **se abren** en vez de cerrarse. La que terminó más lejos, la de la semilla 42, acabó con 202 caras menos de la mitad (49 798 de 100 000). En proporción es apenas un 0,2 % de diferencia, pero en caras absolutas es mucho más que lo que había en los primeros lanzamientos.
+Nada raro: las cinco se mueven dentro de una banda que se ensancha con la raíz cuadrada de los lanzamientos (en la matemática de abajo se ve por qué). En mis corridas, 1 003 de los 1 005 puntos que medí cayeron a menos de dos desvíos típicos de la mitad.
 
-Nada raro: las cinco se mueven dentro de una banda que se ensancha con la raíz cuadrada de los lanzamientos. En mis corridas, 1 003 de los 1 005 puntos que dibujé cayeron a menos de dos desvíos típicos de la mitad.
+<Grafica grafica="diferencia" idioma="es" plegada />
 
 Es la misma paradoja de la tabla de las carpetas, ahora en una moneda: **la diferencia absoluta crece y la proporción se achica.**
 
@@ -61,8 +70,8 @@ Cada lanzamiento es una variable que vale 1 (cara) o 0 (sello), con probabilidad
 1. **Promedio.** Cada lanzamiento aporta 1/2 cara en promedio, así que `H` vale en promedio `n/2`.
 2. **Variación de un solo lanzamiento.** Un lanzamiento varía por sí solo: su varianza es `p × (1 − p)` = 1/4.
 3. **Los lanzamientos son independientes**, y cuando las variables son independientes **las varianzas se suman**. Con `n` lanzamientos, la varianza de `H` es `n/4`.
-4. **El desvío típico** es la raíz de la varianza: `√n / 2`. Es la banda de la segunda gráfica.
-5. **La proporción** es `H / n`. Al dividir entre `n`, su desvío típico queda `(√n / 2) / n` = `1 / (2√n)`, o `50 / √n` puntos porcentuales. Es la banda de la primera gráfica.
+4. **El desvío típico** es la raíz de la varianza: `√n / 2`. Es lo que viste crecer en las caras de más o de menos.
+5. **La proporción** es `H / n`. Al dividir entre `n`, su desvío típico queda `(√n / 2) / n` = `1 / (2√n)`, o `50 / √n` puntos porcentuales. Es lo que viste achicarse en la distancia al 50 %.
 
 Lo importante está en los pasos 4 y 5: el número de caras se desvía como `√n`, y la proporción, como `1/√n`. Con `n` creciendo, `√n` crece y `1/√n` se achica, y las dos cosas ocurren en la misma moneda.
 
@@ -100,17 +109,19 @@ Con `n` objetos, la cantidad que acaba en esa carpeta es como `H`, con otra prob
 - Desvío típico: `√( n × (1/256) × (255/256) )`, que es casi `√(n / 256)`.
 - **Desvío relativo** (desvío ÷ promedio): `√(n/256) / (n/256)` = `16 / √n`.
 
-Es la misma fórmula de la moneda, con otro número. Y se puede ver en las 256 carpetas a la vez, con SHA-1 reales (los blobs `archivo 0`, `archivo 1`… del mismo guion de la tabla de arriba):
+Es la misma fórmula de la moneda, con otro número. Y se puede ver en las 256 carpetas a la vez, con SHA-1 reales (los blobs `archivo 0`, `archivo 1`… del mismo guion de la tabla de arriba). Toca los tamaños, o «Verlos en orden»:
 
-<Grafica grafica="carpetas" idioma="es" />
+<CarpetasEnVivo idioma="es" />
 
-Con 1 000 objetos hay barras de casi el triple del promedio y carpetas vacías. Con 100 000, todas están en una franja (329 a 460). Con un millón, la franja es tan estrecha que las barras casi se pegan a la línea del promedio.
+Con 1 000 objetos la cuadrícula está llena de color: hay carpetas vacías y otras con casi el triple del promedio. Con 100 000, todas están en una franja (329 a 460) y el color se apaga. Con un millón casi no queda color: ninguna carpeta se aleja más de un 4 % del promedio.
 
-La teoría dice que el desvío relativo es `16/√n`. Lo medí con seis tamaños y casi coincide:
+La cifra grande de abajo es el desvío relativo medido, y debajo está lo que predice la teoría, `16/√n`. Lo medí con seis tamaños y casi coincide.
 
-<Grafica grafica="dispersion" idioma="es" />
+<Grafica grafica="carpetas" idioma="es" plegada />
 
-Cada punto de esa gráfica es **una sola corrida** de 256 carpetas, así que tiene algo de ruido. Con 100 000 objetos mi corrida dio 5,3 % y la teoría dice 5,06 %; repetí el experimento 30 veces con otros nombres de archivo y el promedio fue 5,02 %.
+<Grafica grafica="dispersion" idioma="es" plegada />
+
+Cada medida es **una sola corrida** de 256 carpetas, así que tiene algo de ruido. Con 100 000 objetos mi corrida dio 5,3 % y la teoría dice 5,06 %; repetí el experimento 30 veces con otros nombres de archivo y el promedio fue 5,02 %.
 
 ### Una predicción
 

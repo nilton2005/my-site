@@ -1,5 +1,4 @@
 ---
-import "@fontsource/special-elite/latin-400.css";
 import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import HeroMono from "../HeroMono.astro";
@@ -47,26 +46,20 @@ const jsonLd = {
 <Base title={UI[idioma].sitio.titulo} jsonLd={jsonLd} alternate={RUTAS[otroIdioma(idioma)].inicio}>
   <section class="contenedor heroe">
     <div class="presentacion">
-      <p class="rotulo comando"><span class="acento">$</span> whoami</p>
-      <!-- Se escribe letra por letra, como en una máquina de escribir. El texto completo está en el HTML para
-           lectores de pantalla y buscadores; las letras sueltas solo lo dibujan. -->
-      <h1 class="maquina">
-        <span class="solo-lectores">{t.saludo}</span>
-        <span aria-hidden="true">{[...t.saludo].map((letra, i) => <span class="letra" style={`--i:${i}`}>{letra}</span>)}<span class="carro" style={`--n:${[...t.saludo].length}`} /></span>
-      </h1>
+      <h1>{t.saludo}</h1>
       <p class="breve">{t.breve}</p>
       <details class="mas">
         <summary><span class="abrir">{t.verMas}</span><span class="cerrar">{t.verMenos}</span></summary>
         <p class="entrada" set:html={t.entrada} />
       </details>
       <div class="acciones">
-        <a class="boton principal" href={RUTAS[idioma].diario}>
+        <a class="boton-editorial boton-primario" href={RUTAS[idioma].diario}>
           <span>{t.leer}</span>
           <span class="flecha" aria-hidden="true">→</span>
         </a>
         {
           AUTHOR.github && (
-            <a class="boton secundario" href={AUTHOR.github} rel="me">
+            <a class="boton-editorial boton-secundario" href={AUTHOR.github} rel="me">
               <span>GitHub</span>
               <span class="externo" aria-hidden="true">↗</span>
             </a>
@@ -74,7 +67,7 @@ const jsonLd = {
         }
         {
           AUTHOR.linkedin && (
-            <a class="boton secundario" href={AUTHOR.linkedin} rel="me">
+            <a class="boton-editorial boton-secundario" href={AUTHOR.linkedin} rel="me">
               <span>LinkedIn</span>
               <span class="externo" aria-hidden="true">↗</span>
             </a>
@@ -88,7 +81,7 @@ const jsonLd = {
   <section class="contenedor lectura" aria-label={t.resumen}>
     {
       destacado && (
-        <article class="celda destacado" data-brillo>
+        <article class="celda destacado">
           {destacado.data.imagen ? (
             <Image
               class="portada"
@@ -116,7 +109,7 @@ const jsonLd = {
       )
     }
 
-    <div class="celda serie" data-brillo>
+    <div class="celda serie">
       <p class="rotulo"><a href={urlSerie("git-por-dentro", idioma)}>{t.rotuloSerie} · {t.serie}</a></p>
       <MapaSerie serie="git-por-dentro" idioma={idioma} compacta soloActivas />
       <p class="resumen-diario">{resumenDiario}</p>
@@ -126,33 +119,21 @@ const jsonLd = {
 
   <section class="contenedor sobre-mi" aria-label={t.quien}>
     <div class="bio-bloque">
-      <p class="rotulo">{t.quien}</p>
+      <h2>{t.quien}</h2>
       {t.bio.map((parrafo) => <p set:html={parrafo} />)}
       <ul class="stack" aria-label={t.tecnologias}>
         {stack.map((tech) => <li>{tech}</li>)}
       </ul>
     </div>
 
-    <div class="celda ahora" data-brillo>
-      <p class="rotulo">{t.ahora}</p>
+    <div class="celda ahora">
+      <h3>{t.ahora}</h3>
       <ul>
         {t.ahoraLista.map((item) => <li set:html={item} />)}
       </ul>
     </div>
   </section>
 </Base>
-
-<script>
-  // Brillo que sigue al cursor en las tarjetas (solo con ratón).
-  for (const celda of document.querySelectorAll<HTMLElement>("[data-brillo]")) {
-    celda.addEventListener("pointermove", (e) => {
-      if (e.pointerType !== "mouse") return;
-      const r = celda.getBoundingClientRect();
-      celda.style.setProperty("--x", `${e.clientX - r.left}px`);
-      celda.style.setProperty("--y", `${e.clientY - r.top}px`);
-    });
-  }
-</script>
 
 <style>
   .heroe {
@@ -177,47 +158,14 @@ const jsonLd = {
       padding-block-end: clamp(24px, 6vw, 36px);
     }
   }
-  .comando {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0;
-  }
-  .acento {
-    color: var(--accent);
-    font-weight: 700;
-  }
   h1 {
-    margin: 12px 0 16px;
+    margin: 0 0 16px;
     max-inline-size: 13ch;
-    font-size: clamp(2.25rem, 5.2vw, 3.35rem);
-    letter-spacing: -0.02em;
-  }
-  /* Special Elite se reserva solo para el titular: así destaca y el resto respira con el sistema del sitio */
-  .maquina {
-    font-family: "Special Elite", "Courier New", monospace;
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(2.35rem, 5.2vw, 3.45rem);
+    letter-spacing: -0.025em;
     line-height: 1.08;
-    text-wrap: normal;
-  }
-  .solo-lectores {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .carro {
-    display: inline-block;
-    inline-size: 0.1em;
-    block-size: 0.86em;
-    margin-inline-start: 0.08em;
-    border-radius: 2px;
-    vertical-align: -0.07em;
-    background: var(--accent);
-    opacity: 1;
   }
   .breve {
     margin: 0;
@@ -298,58 +246,8 @@ const jsonLd = {
     gap: 10px;
     margin-block-start: 28px;
   }
-  .boton {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
+  .acciones :global(.boton-editorial) {
     min-block-size: 44px;
-    padding-inline: 18px;
-    border: 1px solid transparent;
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--strong);
-    font: 600 14.5px / 1 var(--font-sans);
-    white-space: nowrap;
-    text-decoration: none;
-    transition:
-      background-color 0.2s var(--ease),
-      border-color 0.2s var(--ease),
-      color 0.2s var(--ease),
-      box-shadow 0.2s var(--ease),
-      translate 0.2s var(--ease),
-      scale 0.15s var(--ease);
-  }
-  .boton:hover {
-    translate: 0 -1px;
-    color: var(--strong);
-  }
-  .boton:active {
-    translate: 0 0;
-    scale: 0.98;
-  }
-  .boton.principal {
-    padding-inline: 22px;
-    background: var(--strong);
-    color: var(--page);
-    box-shadow: var(--shadow);
-  }
-  .boton.principal:hover {
-    color: var(--page);
-    box-shadow:
-      0 0 0 2px color-mix(in srgb, var(--brand) 65%, transparent),
-      0 10px 22px -12px color-mix(in srgb, var(--strong) 45%, transparent);
-  }
-  .boton.secundario {
-    padding-inline: 15px;
-    border-color: var(--line);
-    background: color-mix(in srgb, var(--surface) 75%, transparent);
-    color: var(--text);
-    font-weight: 500;
-  }
-  .boton.secundario:hover {
-    border-color: var(--line-strong);
-    background: var(--surface);
-    color: var(--strong);
   }
   .flecha,
   .externo {
@@ -360,40 +258,29 @@ const jsonLd = {
     font-size: 0.85em;
     color: var(--muted);
   }
-  .boton.principal:hover .flecha {
+  .boton-primario:hover .flecha {
     translate: 3px 0;
   }
-  .boton.secundario:hover .externo {
+  .boton-secundario:hover .externo {
     translate: 1px -1px;
     color: var(--accent);
   }
-  /* Opt-in de animaciones: sin reducir movimiento se escribe letra por letra y el despliegue desliza */
+  /* Opt-in de animaciones: entrada suave sin ruido */
   @media (prefers-reduced-motion: no-preference) {
-    .letra {
-      animation: tecla 45ms linear both;
-      animation-delay: calc(var(--i) * 38ms + 120ms);
-    }
-    .carro {
-      opacity: 0;
-      animation: parpadeo-carro 1.05s steps(1, end) calc(var(--n) * 38ms + 140ms) infinite;
-    }
-    .comando,
+    .presentacion h1,
     .breve,
     .mas,
     .acciones {
       animation: entrar-heroe 0.45s var(--ease) both;
     }
-    .comando {
-      animation-delay: 40ms;
-    }
     .breve {
-      animation-delay: 240ms;
+      animation-delay: 80ms;
     }
     .mas {
-      animation-delay: 320ms;
+      animation-delay: 140ms;
     }
     .acciones {
-      animation-delay: 400ms;
+      animation-delay: 200ms;
     }
     .mas summary::before {
       transition: rotate 0.2s var(--ease), translate 0.2s var(--ease);
@@ -403,24 +290,6 @@ const jsonLd = {
       transition-duration: 0.3s;
       transition-timing-function: var(--ease);
       transition-behavior: allow-discrete;
-    }
-  }
-  @keyframes tecla {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-  @keyframes parpadeo-carro {
-    0%,
-    49% {
-      opacity: 1;
-    }
-    50%,
-    100% {
-      opacity: 0;
     }
   }
   @keyframes entrar-heroe {
@@ -444,31 +313,10 @@ const jsonLd = {
     border-radius: 16px;
     background: var(--surface);
     overflow: hidden;
-    isolation: isolate;
-    transition: translate 0.25s var(--ease), border-color 0.25s var(--ease);
-  }
-  /* resplandor radial que sigue al cursor */
-  .celda::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(360px circle at var(--x, 50%) var(--y, 0%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
-    opacity: 0;
-    transition: opacity 0.3s var(--ease);
+    transition: border-color 0.25s var(--ease);
   }
   .celda:hover {
-    translate: 0 -2px;
     border-color: var(--line-strong);
-  }
-  .celda:hover::before {
-    opacity: 1;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .celda,
-    .celda:hover {
-      translate: none;
-    }
   }
   .celda .rotulo {
     margin: 0 0 12px;
@@ -558,16 +406,21 @@ const jsonLd = {
     padding-block-start: 36px;
     border-top: 1px solid var(--line);
   }
-  .bio-bloque .rotulo {
-    margin: 0 0 12px;
+  .bio-bloque h2 {
+    margin: 0 0 14px;
+    font-size: 1.55rem;
   }
-  .bio-bloque p:not(.rotulo) {
+  .bio-bloque p {
     margin: 0 0 12px;
     font-size: 15.5px;
     line-height: 1.65;
   }
   .bio-bloque strong {
     color: var(--strong);
+  }
+  .ahora h3 {
+    margin: 0 0 12px;
+    font-size: 1rem;
   }
   .ahora li {
     position: relative;

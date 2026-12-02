@@ -22,6 +22,8 @@ function montar(raiz) {
   const $ = (s) => raiz.querySelector(s);
   const entrada = $("[data-entrada]");
   const principal = $("[data-principal]");
+  const pasoIndicador = $("[data-paso-indicador]");
+  const explorarBox = $("[data-explorar]");
   const relato = $("[data-relato]");
   const huella = $("[data-huella]");
   const apuesta = $("[data-apuesta]");
@@ -35,6 +37,7 @@ function montar(raiz) {
   let mirando = null; // exploración libre: { repisa, cajon }
   let sobre = null; // repisa bajo el puntero
   let turno = 0;
+  let cueSerial = 0;
 
   const figura = figuraCajones($("[data-escena]"), {
     alSenalar: (r) => {
@@ -86,6 +89,7 @@ function montar(raiz) {
     }
     relato.textContent = texto;
     principal.textContent = rellenar(t.boton[paso], datos);
+    if (pasoIndicador) pasoIndicador.textContent = paso > 0 ? `${paso} / 3` : t.listo;
   }
 
   function avanzar() {
@@ -98,7 +102,10 @@ function montar(raiz) {
       entrada.select();
     } else {
       paso += 1;
-      if (paso === 3) anterior = { hash: objeto.hash, carpeta: objeto.hash.slice(0, 2) };
+      if (paso === 3) {
+        anterior = { hash: objeto.hash, carpeta: objeto.hash.slice(0, 2) };
+        if (explorarBox) explorarBox.open = true;
+      }
     }
     contar();
     pintar();
@@ -143,6 +150,42 @@ function montar(raiz) {
   }
   chips.repisa.forEach((c, i) => c.addEventListener("click", () => explorar(i, mirando?.cajon ?? null)));
   chips.cajon.forEach((c, i) => c.addEventListener("click", () => explorar(vista().repisa ?? 0, i)));
+
+  async function ejecutarCue(accion) {
+    if (document.activeElement === entrada) return;
+    const mio = ++cueSerial;
+    const base = 'console.log("hola");';
+    if (entrada.value !== base || !objeto.hash) {
+      entrada.value = base;
+      objeto = await hashDeBlob(base + "\n");
+      if (mio !== cueSerial) return;
+    }
+    mirando = null;
+    sobre = null;
+    apostadaContra = null;
+    if (accion === "cajones:2") {
+      paso = 1;
+      contar();
+      pintar();
+      setTimeout(() => {
+        if (mio !== cueSerial) return;
+        paso = 2;
+        contar();
+        pintar();
+      }, 350);
+      return;
+    }
+    if (accion === "cajones:3") {
+      paso = 3;
+      anterior = { hash: objeto.hash, carpeta: objeto.hash.slice(0, 2) };
+      contar();
+      pintar();
+    }
+  }
+
+  raiz.addEventListener("lab:cue", (e) => {
+    void ejecutarCue(e.detail);
+  });
 
   principal.disabled = false;
   cambiarContenido();

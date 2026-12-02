@@ -6,9 +6,15 @@ idioma: en
 traduccion: ley-de-los-grandes-numeros
 rama: where-git-stores-your-code
 etiquetas: ["probability", "law of large numbers", "git internals", "statistics"]
+resumen:
+  - "As you flip a coin more times, the raw gap away from half keeps growing (roughly with √n), while its share of the total shrinks."
+  - "The law of large numbers does not balance out past streaks; it simply drowns them in a much larger sample."
+  - "Git behaves the same way: at 1,000,000 objects, folder counts still differ by hundreds, yet stay within a small percentage of the average."
 ---
 
 import Grafica from "../../../components/figuras/GraficasGrandesNumeros.astro";
+import MonedaEnVivo from "../../../components/figuras/MonedaEnVivo.astro";
+import CarpetasEnVivo from "../../../components/figuras/CarpetasEnVivo.astro";
 import Dato from "../../../components/Dato.astro";
 import Nota from "../../../components/Nota.astro";
 import { curiosos, historia, usos } from "./datos.ts";
@@ -30,27 +36,30 @@ The difference **grew**, from 131 to 296 objects, but in proportion it **shrank*
 
 ## Five coins, a hundred thousand flips
 
-I flipped a virtual coin 100,000 times, five times in a row (five "runs"), and wrote down the share of heads after 1 flip, 2, 3… up to 100,000. The horizontal axis is logarithmic so the first flips and the last ones get equal room.
+Before the formulas, try it. This coin is flipped in your browser: start with "Flip 1" and keep going with the buttons to the right.
 
-<Grafica grafica="proporcion" idioma="en" />
+<MonedaEnVivo idioma="en" />
 
-Three things to notice:
+Watch the two big numbers:
 
-- At the start the lines scatter between 0% and 100%. With a single flip the share can only be 0% or 100%.
-- Then they close in, and the yellow band (one standard deviation, which I explain next) narrows along with them.
-- At the end all five finish near 50%: between 49.80% and 50.01%. None landed on *exactly* 50, and there was no reason they should.
+- **The share of heads** jumps around a lot at first (with a single flip it can only be 0% or 100%), and then the needle settles near 50%.
+- **Heads above or below half** does the opposite: with 10 flips it's around ±1 or ±2, and with 100,000 it's usually in the hundreds.
+
+I did the same thing five times, with 100,000 flips each (five "runs", with a fixed seed so they always come out the same). All five finished near 50%: between 49.80% and 50.01%. None landed on *exactly* 50, and there was no reason they should.
+
+<Grafica grafica="proporcion" idioma="en" plegada />
 
 And no flip "corrected" another. What happens is that each new flip weighs less: flip 100,000 moves the share by at most 0.001 points; flip 10 moves it by up to 10.
 
 ## The same coin, seen in heads
 
-Now, with the same five runs, look at something else: not the percentage, but how many heads you are **over or under** the half. If 1,000 flips give 520 heads, the difference is +20.
+Now look at the number on the right: not the percentage, but how many heads you are **over or under** the half. If 1,000 flips give 520 heads, the difference is +20.
 
-<Grafica grafica="diferencia" idioma="en" />
+Here the opposite happens: the difference **grows** instead of shrinking. In my five runs, the one that ended furthest, seed 42, finished with 202 heads fewer than half (49,798 out of 100,000). In proportion that's only a 0.2% gap, but in absolute heads it's far more than anything in the first flips.
 
-Here the opposite happens: the lines **spread out** instead of closing in. The one that ended furthest, seed 42, finished with 202 heads fewer than half (49,798 out of 100,000). In proportion that's only a 0.2% gap, but in absolute heads it's far more than anything in the first flips.
+Nothing odd: all five move inside a band that widens with the square root of the flips (the math below shows why). In my runs, 1,003 of the 1,005 points I measured fell within two standard deviations of the half.
 
-Nothing odd: all five move inside a band that widens with the square root of the flips. In my runs, 1,003 of the 1,005 points I drew fell within two standard deviations of the half.
+<Grafica grafica="diferencia" idioma="en" plegada />
 
 It's the same paradox as the folders table, now in a coin: **the absolute difference grows and the proportion shrinks.**
 
@@ -61,8 +70,8 @@ Each flip is a variable worth 1 (heads) or 0 (tails), each with probability 1/2.
 1. **Average.** Each flip contributes 1/2 a head on average, so `H` is `n/2` on average.
 2. **Variation of one flip.** A single flip varies on its own: its variance is `p × (1 − p)` = 1/4.
 3. **The flips are independent**, and when variables are independent **their variances add up**. With `n` flips, the variance of `H` is `n/4`.
-4. **The standard deviation** is the square root of the variance: `√n / 2`. That's the band in the second graph.
-5. **The share** is `H / n`. Dividing by `n`, its standard deviation becomes `(√n / 2) / n` = `1 / (2√n)`, or `50 / √n` percentage points. That's the band in the first graph.
+4. **The standard deviation** is the square root of the variance: `√n / 2`. That's what you saw growing in heads above or below half.
+5. **The share** is `H / n`. Dividing by `n`, its standard deviation becomes `(√n / 2) / n` = `1 / (2√n)`, or `50 / √n` percentage points. That's what you saw shrinking in the distance from 50%.
 
 What matters is in steps 4 and 5: the number of heads strays like `√n`, and the share strays like `1/√n`. As `n` grows, `√n` grows and `1/√n` shrinks, and both happen in the same coin.
 
@@ -100,17 +109,19 @@ With `n` objects, the number that end up in that folder behaves like `H`, with a
 - Standard deviation: `√( n × (1/256) × (255/256) )`, which is almost `√(n / 256)`.
 - **Relative deviation** (deviation ÷ average): `√(n/256) / (n/256)` = `16 / √n`.
 
-It's the same formula as the coin, with a different number. And you can see it in all 256 folders at once, with real SHA-1 (the `archivo 0`, `archivo 1`… blobs from the same script as the table above):
+It's the same formula as the coin, with a different number. And you can see it in all 256 folders at once, with real SHA-1 (the `archivo 0`, `archivo 1`… blobs from the same script as the table above). Tap the sizes, or "Play them in order":
 
-<Grafica grafica="carpetas" idioma="en" />
+<CarpetasEnVivo idioma="en" />
 
-With 1,000 objects there are bars at almost three times the average, and empty folders. With 100,000, all of them sit in a band (329 to 460). With a million, the band is so narrow the bars almost stick to the average line.
+With 1,000 objects the grid is full of color: there are empty folders and others at almost three times the average. With 100,000, all of them sit in a band (329 to 460) and the color fades. With a million there's hardly any color left: no folder strays more than 4% from the average.
 
-Theory says the relative deviation is `16/√n`. I measured it at six sizes and it nearly matches:
+The big number at the bottom is the measured relative deviation, and below it is what theory predicts, `16/√n`. I measured it at six sizes and it nearly matches.
 
-<Grafica grafica="dispersion" idioma="en" />
+<Grafica grafica="carpetas" idioma="en" plegada />
 
-Each point on that graph is **a single run** of 256 folders, so it carries some noise. With 100,000 objects my run gave 5.3% and theory says 5.06%; I repeated the experiment 30 times with other file names and the average was 5.02%.
+<Grafica grafica="dispersion" idioma="en" plegada />
+
+Each measurement is **a single run** of 256 folders, so it carries some noise. With 100,000 objects my run gave 5.3% and theory says 5.06%; I repeated the experiment 30 times with other file names and the average was 5.02%.
 
 ### A prediction
 

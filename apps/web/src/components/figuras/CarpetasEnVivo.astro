@@ -1,0 +1,240 @@
+---
+// «Las 256 carpetas»: el lector elige cuántos objetos hay y ve las 256 carpetas reales (conteos de SHA-1 reales de
+// src/data/grandes-numeros.ts) como una cuadrícula de 16 × 16. Mientras más se aleja una carpeta del promedio, más color
+// tiene; con muchos objetos la cuadrícula se apaga, porque todas quedan cerca del promedio.
+import { carpetas } from "../../data/grandes-numeros";
+
+interface Props {
+  idioma?: "es" | "en";
+}
+const { idioma = "es" } = Astro.props;
+
+const T = {
+  es: {
+    rotulo: "Ensayo 04 · El panal de 256 carpetas",
+    titulo: "Las 256 carpetas, con hashes reales",
+    pista: "Elige cuántos objetos hay en el repositorio. Cada cuadro es una carpeta de .git/objects/.",
+    elegir: "Cuántos objetos",
+    reproducir: "▶ Verlos en orden",
+    objetos: "objetos",
+    llena: "más llena que el promedio",
+    vacia: "más vacía que el promedio",
+    cerca: "cerca del promedio",
+    stats: ["promedio por carpeta", "la más vacía – la más llena", "diferencia entre las dos", "una carpeta típica se aleja del promedio"],
+    delPromedio: "del promedio",
+    teoria: "la fórmula 16/√n dice {t}",
+    carpeta: "carpeta",
+    estado: "{n} objetos: la carpeta típica se aleja {s} del promedio",
+  },
+  en: {
+    rotulo: "Lab 04 · The 256-folder hive",
+    titulo: "The 256 folders, with real hashes",
+    pista: "Choose how many objects the repository has. Each square is a folder in .git/objects/.",
+    elegir: "How many objects",
+    reproducir: "▶ Play them in order",
+    objetos: "objects",
+    llena: "fuller than average",
+    vacia: "emptier than average",
+    cerca: "close to average",
+    stats: ["average per folder", "emptiest – fullest", "gap between the two", "a typical folder strays from the average"],
+    delPromedio: "of the average",
+    teoria: "the formula 16/√n says {t}",
+    carpeta: "folder",
+    estado: "{n} objects: a typical folder strays {s} from the average",
+  },
+}[idioma];
+
+// Con 10 y 100 objetos casi todas las carpetas están vacías: no enseñan nada aquí. Se empieza en 1 000.
+const datos = carpetas
+  .filter((c) => c.n >= 1000)
+  .map((c) => ({ n: c.n, media: c.media, min: c.min, max: c.max, sd: c.sdRelativa, conteos: [...c.conteos] }));
+const nf = (n: number) => (idioma === "es" ? n.toLocaleString("en-US").replace(/,/g, " ") : n.toLocaleString("en-US"));
+const hex = (i: number) => i.toString(16).padStart(2, "0");
+---
+
+<figure class="carpetas" data-carpetas data-idioma={idioma} data-t={JSON.stringify(T)} data-pagefind-ignore="all">
+  <script type="application/json" data-datos set:html={JSON.stringify(datos)} />
+  <header>
+    <div class="cabecera-ensayo">
+      <p class="rotulo">{T.rotulo}</p>
+      <button type="button" data-play class="tecla reproducir">{T.reproducir}</button>
+    </div>
+    <p class="titulo">{T.titulo}</p>
+    <p class="pista">{T.pista}</p>
+  </header>
+
+  <div class="botones" role="group" aria-label={T.elegir}>
+    {datos.map((d, i) => (
+      <button type="button" class="tecla" data-i={i} aria-pressed={i === 0 ? "true" : "false"}>{nf(d.n)}</button>
+    ))}
+  </div>
+
+  <div class="cuerpo">
+    <div class="rejilla" data-rejilla>
+      {Array.from({ length: 256 }, (_, i) => <span class="celda" data-celda={i} title={`${T.carpeta} ${hex(i)}`}></span>)}
+    </div>
+    <div class="lado">
+      <p class="grande"><span data-n>0</span> <span class="unidad">{T.objetos}</span></p>
+      <dl>
+        <div><dt>{T.stats[0]}</dt><dd data-s="media">0</dd></div>
+        <div><dt>{T.stats[1]}</dt><dd data-s="rango">0</dd></div>
+        <div><dt>{T.stats[2]}</dt><dd data-s="dif">0</dd></div>
+        <div class="clave"><dt>{T.stats[3]}</dt><dd data-s="sd">0 %</dd><dd class="teo" data-s="teo"></dd></div>
+      </dl>
+      <ul class="leyenda">
+        <li><span class="mu llena"></span>{T.llena}</li>
+        <li><span class="mu vacia"></span>{T.vacia}</li>
+        <li><span class="mu"></span>{T.cerca}</li>
+      </ul>
+    </div>
+  </div>
+  <p class="sr" role="status" aria-live="polite" data-estado></p>
+</figure>
+
+<script>
+  type Dato = { n: number; media: number; min: number; max: number; sd: number; conteos: number[] };
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-carpetas]")) {
+    const T = JSON.parse(root.dataset.t!);
+    const D: Dato[] = JSON.parse(root.querySelector("[data-datos]")!.textContent!);
+    const es = root.dataset.idioma === "es";
+    const fmt = (v: number, d = 0) => {
+      const s = new Intl.NumberFormat("en-US", { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
+      return es ? s.replace(/,/g, " ").replace(".", ",") : s;
+    };
+    const pc = (v: number, d = 1) => fmt(v, d) + (es ? " %" : "%");
+    const celdas = [...root.querySelectorAll<HTMLElement>("[data-celda]")];
+    const botones = [...root.querySelectorAll<HTMLButtonElement>("[data-i]")];
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)!;
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const mostrar = (k: number) => {
+      const d = D[k];
+      botones.forEach((b, i) => b.setAttribute("aria-pressed", String(i === k)));
+      d.conteos.forEach((v, i) => {
+        const desvio = v / d.media - 1; // −1 = vacía, 0 = justo el promedio
+        // Un 50 % o más de diferencia ya pinta el color entero.
+        const fuerza = Math.min(1, Math.abs(desvio) / 0.5);
+        const c = celdas[i];
+        c.style.setProperty("--fuerza", fuerza.toFixed(3));
+        c.dataset.lado = desvio >= 0 ? "llena" : "vacia";
+        c.title = `${T.carpeta} ${i.toString(16).padStart(2, "0")}: ${fmt(v)} ${T.objetos} (${desvio >= 0 ? "+" : "−"}${pc(Math.abs(desvio) * 100, 0)})`;
+      });
+      $("[data-n]").textContent = fmt(d.n);
+      $('[data-s="media"]').textContent = fmt(d.media, 1);
+      $('[data-s="rango"]').textContent = `${fmt(d.min)} – ${fmt(d.max)}`;
+      $('[data-s="dif"]').textContent = `${fmt(d.max - d.min)} ${T.objetos} · ${pc(((d.max - d.min) / d.media) * 100, 0)} ${T.delPromedio}`;
+      $('[data-s="sd"]').textContent = pc(d.sd);
+      $('[data-s="teo"]').textContent = T.teoria.replace("{t}", pc(1600 / Math.sqrt(d.n)));
+      $("[data-estado]").textContent = T.estado.replace("{n}", fmt(d.n)).replace("{s}", pc(d.sd));
+    };
+
+    let timer = 0;
+    const parar = () => { clearTimeout(timer); timer = 0; };
+    root.addEventListener("click", (ev) => {
+      const b = (ev.target as HTMLElement).closest("button");
+      if (!b) return;
+      parar();
+      if (b.hasAttribute("data-play")) {
+        let k = 0;
+        const paso = () => { mostrar(k); if (++k < D.length) timer = window.setTimeout(paso, quieto.matches ? 2200 : 1400); };
+        paso();
+      } else mostrar(Number(b.dataset.i));
+    });
+    mostrar(0);
+  }
+</script>
+
+<style>
+  .carpetas {
+    margin: 2.2em 0;
+    padding: clamp(18px, 4vw, 24px);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 1px 0 #ffffff80 inset;
+    container-type: inline-size;
+  }
+  header { margin-bottom: 14px; }
+  .cabecera-ensayo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .reproducir {
+    min-block-size: 30px;
+    padding-inline: 10px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+  }
+  .rotulo, dt {
+    margin: 0;
+    color: var(--accent);
+    font: 600 12px/1.4 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  dt {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .titulo {
+    margin: 2px 0 4px;
+    color: var(--strong);
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .pista { margin: 0; color: var(--muted); font-size: 0.95em; }
+
+  .botones { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 16px; }
+
+  .cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @container (max-width: 560px) { .cuerpo { grid-template-columns: 1fr; } }
+
+  .rejilla {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    gap: 2.5px;
+    aspect-ratio: 1;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--page);
+  }
+  .celda {
+    --fuerza: 0;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--line-strong) 55%, var(--surface));
+    transition: background-color 0.45s var(--ease, ease-out), box-shadow 0.45s var(--ease, ease-out);
+  }
+  .celda[data-lado="llena"] {
+    background: color-mix(in srgb, var(--brand) calc(var(--fuerza) * 92%), color-mix(in srgb, var(--line-strong) 55%, var(--surface)));
+  }
+  .celda[data-lado="vacia"] {
+    background: color-mix(in srgb, var(--page) calc(var(--fuerza) * 95%), color-mix(in srgb, var(--line-strong) 55%, var(--surface)));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-strong) calc(var(--fuerza) * 85%), transparent);
+  }
+  @media (prefers-reduced-motion: reduce) { .celda { transition: none; } }
+
+  .grande { margin: 0 0 10px; color: var(--strong); font: 700 2.1em/1.1 var(--font-mono); font-variant-numeric: tabular-nums; }
+  .unidad { color: var(--muted); font-size: 0.45em; font-weight: 500; }
+  dl { margin: 0; }
+  dl > div { padding: 7px 0; border-bottom: 1px solid var(--line); }
+  dd { margin: 2px 0 0; color: var(--text); font: 600 15px var(--font-mono); font-variant-numeric: tabular-nums; }
+  .clave dd[data-s="sd"] { color: var(--strong); font-size: 1.5em; font-weight: 700; }
+  .teo { color: var(--muted); font-size: 12.5px; font-weight: 500; }
+
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.82em; }
+  .leyenda li { display: flex; align-items: center; gap: 6px; }
+  .mu { width: 12px; height: 12px; border-radius: 3px; background: color-mix(in srgb, var(--line-strong) 55%, var(--surface)); border: 1px solid var(--line); }
+  .mu.llena { background: var(--brand); border-color: var(--brand); }
+  .mu.vacia { background: var(--page); border-color: var(--line-strong); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

@@ -1,6 +1,6 @@
 ---
 titulo: "¿Dónde guarda Git tu código?"
-descripcion: "Git no guarda archivos: guarda contenido. Sigue a hola.js desde tu carpeta hasta .git/objects/, pasando por el hash SHA-1, con comandos que puedes reproducir."
+descripcion: "¿Alguna vez te preguntaste cómo guarda Git cada versión de tu proyecto sin llenar tu disco de copias repetidas? Seguimos a hola.js hasta .git/objects/ para verlo."
 fecha: 2026-10-30
 actualizado: 2026-11-14
 traduccion: where-git-stores-your-code
@@ -21,9 +21,23 @@ import Nota from "../../../components/Nota.astro";
 import LabCajones from "../../../components/labs/LabCajones.astro";
 import LabHuella from "../../../components/labs/LabHuella.astro";
 import Pausa from "../../../components/Pausa.astro";
-import { curiosos, historia, usos } from "./datos.ts";
+import Video from "../../../components/Video.astro";
+import { blob, curiosos, historia, usos } from "./datos.ts";
 
-Haces `git add hola.js` y el archivo «entra» a Git. Pero ¿a dónde, exactamente? Si abres la carpeta oculta `.git` encontrarás un directorio `objects/` lleno de carpetas de dos caracteres y archivos con nombres de 38. Ahí está tu código, aunque no con el nombre que tú le pusiste.
+Cada `git commit` guarda una foto de tu proyecto. Si tienes cien archivos y haces cien commits, ¿hay diez mil copias escondidas en algún lado? No: si un archivo no cambió, Git no lo vuelve a guardar. Para entender cómo lo logra, hay que ver dónde y cómo guarda cada archivo.
+
+De eso trata este artículo. Seguimos a un archivo, `hola.js`, desde tu carpeta hasta `.git/objects/`. En el camino verás qué es el hash SHA-1 que Git usa como nombre, un poco de su historia y cómo reparte Git los objetos en carpetas, todo con comandos reales.
+
+No necesitas tener una terminal a mano: cada paso viene con un video o un laboratorio que corre aquí mismo, en la página. Si quieres repetirlo en tu proyecto, al final están todos los comandos.
+
+Empecemos por el principio. Haces `git add hola.js` y el archivo «entra» a Git. Pero ¿a dónde, exactamente? Si abres la carpeta oculta `.git` encontrarás un directorio `objects/` lleno de carpetas de dos caracteres y archivos con nombres de 38. Ahí está tu código, aunque no con el nombre que tú le pusiste.
+
+<Video
+  src="/video/donde-esta-git-objects.mp4"
+  poster="/video/donde-esta-git-objects.jpg"
+  titulo="De un proyecto de Node a .git/objects/84/"
+  descripcion="33 segundos: ls -a muestra la carpeta oculta .git, y dentro de objects/ está el archivo de hola.js."
+/>
 
 La respuesta corta: **Git es una base de datos clave-valor**. El valor es el contenido de tu archivo y la clave es un hash calculado a partir de ese contenido. En el laboratorio de abajo lo pruebas tú: guarda un archivo, una copia con otro nombre y una versión con una letra cambiada, y mira qué pasa con la huella.
 
@@ -31,7 +45,7 @@ La respuesta corta: **Git es una base de datos clave-valor**. El valor es el con
 
 ## 1. Git guarda el contenido, no el archivo
 
-Un archivo tiene dos cosas: un **nombre** (`hola.js`) y un **contenido** (`console.log("hola");` más un salto de línea: 21 bytes). Git los guarda por separado. El contenido va a un objeto de tipo **blob**; el nombre lo guarda otro objeto, el *tree*, que veremos más adelante en la serie.
+Un archivo tiene dos cosas: un **nombre** (`hola.js`) y un **contenido** (`console.log("hola");` más un salto de línea: 21 bytes). Git los guarda por separado. El contenido va a un objeto de tipo <Dato etiqueta="blob" titulo="¿Qué es un blob y por qué se llama así?" items={blob} />; el nombre lo guarda otro objeto, el *tree*, que veremos más adelante en la serie.
 
 Por eso, en el laboratorio, la etiqueta `hola.js` se queda en la mesa y solo viaja la hoja. La consecuencia es directa: si copias el archivo con otro nombre, Git calcula exactamente el mismo hash, y no guarda nada nuevo.
 

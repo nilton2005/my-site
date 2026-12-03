@@ -25,3 +25,12 @@ export const usos = [
   `<strong>This site.</strong> The files in <code>/_astro/</code> carry a hash of their content in the name (<code>imagen.BPAdz6L0_ZiTh3H.jpg</code>), so the browser can keep them for a year without risk of showing an old version.`,
   `<strong>BitTorrent and IPFS</strong> ask for content by its hash: "give me whatever has this fingerprint", no matter who has it.`,
 ];
+
+// Sources: the README of Git's first commit (e83c516, April 7, 2005) and Jim Starkey's account,
+// "The true story of BLOBs" (1997), cited on Wikipedia.
+export const blob = [
+  `<strong>What it is.</strong> In Git, a <em>blob</em> is a file's content and nothing else: no name, no permissions, no date.`,
+  `<strong>Who named it in Git.</strong> Linus Torvalds, in Git's very first commit (April 7, 2005). Its README says a blob "is nothing but a binary blob of data". Back then a commit wasn't even called a commit: it was a <em>changeset</em>.`,
+  `<strong>Where the word comes from.</strong> A <em>blob</em> is a shapeless lump. Jim Starkey, at Digital Equipment Corporation, used it for opaque data a database stores without looking inside, and the name made it into Rdb/VMS. He said it referred to the monster in the film <em>The Blob</em> (1958).`,
+  `<strong>Binary Large Object?</strong> That acronym came later. Terry McKiever, in marketing at Apollo Computer, felt it needed to be an abbreviation and used <em>basic large object</em>; over time <em>binary large object</em> won. Starkey's take: "Blob don't stand for nothin'."`,
+];

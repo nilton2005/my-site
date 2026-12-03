@@ -1,0 +1,42 @@
+---
+// Video corto dentro de un artículo, sin reproducción automática ni sonido:
+//   <Video src="/video/x.mp4" poster="/video/x.jpg" titulo="…" descripcion="…" />
+// preload="none": no se descarga nada hasta que el lector pulsa play.
+interface Props {
+  src: string;
+  poster: string;
+  titulo: string;
+  descripcion?: string;
+  ancho?: number;
+  alto?: number;
+}
+const { src, poster, titulo, descripcion, ancho = 1280, alto = 720 } = Astro.props;
+---
+
+<figure class="video" data-pagefind-ignore="all">
+  <video controls playsinline muted preload="none" poster={poster} width={ancho} height={alto} aria-label={titulo}>
+    <source src={src} type="video/mp4" />
+  </video>
+  {descripcion ? <figcaption>{descripcion}</figcaption> : null}
+</figure>
+
+<style>
+  .video {
+    margin: 2em 0;
+  }
+  video {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: #070604;
+  }
+  figcaption {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+</style>

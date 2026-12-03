@@ -1,6 +1,6 @@
 ---
 titulo: "Where does Git store your code?"
-descripcion: "Git doesn't store files, it stores content. Follow hola.js from your folder to .git/objects/, through the SHA-1 hash, with commands you can reproduce."
+descripcion: "Have you ever wondered how Git keeps every version of your project without filling your disk with repeated copies? We follow hola.js to .git/objects/ to see."
 fecha: 2026-10-30
 actualizado: 2026-11-14
 idioma: en
@@ -22,9 +22,15 @@ import Nota from "../../../components/Nota.astro";
 import LabCajones from "../../../components/labs/LabCajones.astro";
 import LabHuella from "../../../components/labs/LabHuella.astro";
 import Pausa from "../../../components/Pausa.astro";
-import { curiosos, historia, usos } from "./datos.ts";
+import { blob, curiosos, historia, usos } from "./datos.ts";
 
-You run `git add hola.js` and the file "goes into" Git. But where, exactly? If you open the hidden `.git` folder you'll find an `objects/` directory full of two-character folders and files with 38-character names. Your code is in there, just not under the name you gave it.
+Every `git commit` saves a snapshot of your project. If you have a hundred files and make a hundred commits, are there ten thousand copies hidden somewhere? No: if a file didn't change, Git doesn't store it again. To understand how it pulls that off, you have to see where and how it stores each file.
+
+That's what this article is about. We follow one file, `hola.js`, from your folder to `.git/objects/`. Along the way you'll see the SHA-1 hash Git uses as a name, a bit of its history and how Git spreads objects across folders, all with real commands.
+
+You don't need a terminal at hand: every step comes with a lab that runs right here on the page. If you want to repeat it in your own project, all the commands are at the end.
+
+Let's start at the beginning. You run `git add hola.js` and the file "goes into" Git. But where, exactly? If you open the hidden `.git` folder you'll find an `objects/` directory full of two-character folders and files with 38-character names. Your code is in there, just not under the name you gave it.
 
 The short answer: **Git is a key-value database**. The value is the content of your file, and the key is a hash computed from that content. Try it yourself in the lab below: save a file, a copy under another name and a version with one letter changed, and watch what happens to the fingerprint.
 
@@ -32,7 +38,7 @@ The short answer: **Git is a key-value database**. The value is the content of y
 
 ## 1. Git stores content, not files
 
-A file has two things: a **name** (`hola.js`) and **content** (`console.log("hola");` plus a newline: 21 bytes). Git stores them separately. The content goes into an object of type **blob**; the name is kept by another object, the *tree*, which we'll cover later in the series.
+A file has two things: a **name** (`hola.js`) and **content** (`console.log("hola");` plus a newline: 21 bytes). Git stores them separately. The content goes into an object of type <Dato etiqueta="blob" titulo="What is a blob, and why is it called that?" items={blob} />; the name is kept by another object, the *tree*, which we'll cover later in the series.
 
 That's why, in the lab, the `hola.js` label stays on the table and only the sheet travels. The consequence is direct: if you copy the file under another name, Git computes exactly the same hash and stores nothing new.
 

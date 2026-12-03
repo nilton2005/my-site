@@ -25,3 +25,12 @@ export const usos = [
   `<strong>Este sitio.</strong> Los archivos de <code>/_astro/</code> llevan un hash del contenido en el nombre (<code>imagen.BPAdz6L0_ZiTh3H.jpg</code>), así el navegador puede guardarlos un año sin riesgo de mostrar una versión vieja.`,
   `<strong>BitTorrent e IPFS</strong> piden el contenido por su hash: «dame lo que tiene esta huella», sin importar quién lo tenga.`,
 ];
+
+// Fuentes: el README del primer commit de Git (e83c516, 7 de abril de 2005) y el relato de Jim Starkey,
+// «The true story of BLOBs» (1997), citado en Wikipedia.
+export const blob = [
+  `<strong>Qué es.</strong> En Git, un <em>blob</em> es el contenido de un archivo y nada más: sin nombre, sin permisos, sin fecha.`,
+  `<strong>Quién lo llamó así en Git.</strong> Linus Torvalds, en el primer commit de Git (7 de abril de 2005). Su README dice que un blob «no es más que una masa binaria de datos» (<em>a binary blob of data</em>). En esa versión el commit ni siquiera se llamaba commit: era un <em>changeset</em>.`,
+  `<strong>De dónde viene la palabra.</strong> <em>Blob</em> en inglés es una masa sin forma, una mancha. Jim Starkey, en Digital Equipment Corporation, la usó para los datos opacos que una base de datos guarda sin mirar dentro, y el nombre pasó a Rdb/VMS. Según él, se refería al monstruo de la película <em>The Blob</em> (1958).`,
+  `<strong>¿Binary Large Object?</strong> Esa sigla se inventó después. Terry McKiever, de marketing en Apollo Computer, quería que fuera una abreviatura y usó <em>basic large object</em>; con el tiempo ganó <em>binary large object</em>. Starkey lo resumió así: «Blob don't stand for nothin'».`,
+];

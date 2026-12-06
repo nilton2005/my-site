@@ -1,0 +1,226 @@
+---
+// El «me gusta» del diario: un racimo de 5 plátanos colgando de una rama al final del artículo. Cada toque le da uno
+// a Monkya (el plátano entero pasa a cáscara abierta). Tope de 5 por lector, guardado en su localStorage.
+// Por ahora no hay servidor: cada lector ve solo los plátanos que dio él (no hay total compartido).
+//
+//   <Platanos clave="donde-guarda-git" />   (la clave es el id en español, compartida por ES y EN)
+import { idiomaDe } from "../i18n";
+import { ANCLAS_RACIMO, nodo, ramaRacimo } from "../lib/selva";
+import "../styles/selva.css";
+
+interface Props {
+  clave: string;
+}
+const { clave } = Astro.props;
+const MAX = ANCLAS_RACIMO.length;
+const ESCALA = 1.1; // 220 × 28 → 242 × 30.8 px; cada nodo (32 × 39) → 35.2 × 42.9 px
+
+const T = {
+  es: {
+    pregunta: "¿Te sirvió? Dale un plátano a Monkya",
+    boton: "Dar un plátano a Monkya",
+    tuyos: "Le diste {n} de 5",
+    lleno: "Monkya está lleno. ¡Gracias!",
+    nam: "¡ñam!",
+  },
+  en: {
+    pregunta: "Was it useful? Give Monkya a banana",
+    boton: "Give Monkya a banana",
+    tuyos: "You gave {n} of 5",
+    lleno: "Monkya is full. Thanks!",
+    nam: "nom!",
+  },
+}[idiomaDe(Astro.currentLocale)];
+
+// entero aquí no es «pendiente»: se quita esa clase para que vaya con todo su color
+const entero = nodo("proximamente").replace("nodo-fruto proximamente", "nodo-fruto");
+const cascara = nodo("publicado");
+const rama = ramaRacimo();
+---
+
+<section class="platanos selva" data-platanos data-clave={clave} data-max={MAX} data-t={JSON.stringify(T)} data-comidos="0">
+  <p class="pregunta">{T.pregunta}</p>
+  <div class="fila">
+    <button type="button" class="racimo" aria-label={T.boton} data-boton>
+      <span class="rama-base" aria-hidden="true" set:html={rama} />
+      {
+        ANCLAS_RACIMO.map(({ x, y, rot }, i) => (
+          <span
+            class="platano"
+            style={`--i:${i};left:${(x * ESCALA - 16 * ESCALA).toFixed(1)}px;top:${(y * ESCALA - 2 * ESCALA).toFixed(1)}px;--rot:${rot}deg`}
+          >
+            <span class="entero" set:html={entero} />
+            <span class="cascara" set:html={cascara} />
+          </span>
+        ))
+      }
+      <span class="nam" aria-hidden="true" data-nam>{T.nam}</span>
+    </button>
+    <p class="cuentas" aria-live="polite">
+      <span data-tuyos>{T.tuyos.replace("{n}", "0")}</span>
+    </p>
+  </div>
+</section>
+
+<style>
+  .platanos {
+    margin: 0 0 28px;
+    padding: 18px 20px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .pregunta {
+    margin: 0 0 8px;
+    color: var(--strong);
+    font-weight: 600;
+  }
+  .fila {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+  }
+  .racimo {
+    position: relative;
+    display: block;
+    width: 242px;
+    height: 60px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .racimo:disabled {
+    cursor: default;
+  }
+  .racimo:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+  .rama-base {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 242px;
+    height: 30.8px;
+    pointer-events: none;
+  }
+  .rama-base :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .platano {
+    position: absolute;
+    display: block;
+    width: 35.2px;
+    height: 42.9px;
+    rotate: var(--rot, 0deg);
+    transform-origin: 50% 5%;
+  }
+  .platano > span {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 6%;
+    transition:
+      opacity 0.25s var(--ease),
+      scale 0.3s var(--ease);
+  }
+  .platano :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .cascara {
+    opacity: 0;
+    scale: 0.65;
+  }
+  .platano.comido .entero {
+    opacity: 0;
+    scale: 1.25;
+  }
+  .platano.comido .cascara {
+    opacity: 1;
+    scale: 1;
+  }
+  .racimo:not(:disabled):hover .platano:not(.comido) .entero {
+    scale: 1.08;
+  }
+  .nam {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    color: var(--strong);
+    font: 700 14px / 1 var(--font-mono);
+    opacity: 0;
+    pointer-events: none;
+    translate: -50% 0;
+  }
+  .nam.ve {
+    animation: nam 0.7s var(--ease);
+  }
+  @keyframes nam {
+    20% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+      translate: -50% -18px;
+    }
+  }
+  .cuentas {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nam.ve {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  for (const caja of document.querySelectorAll<HTMLElement>("[data-platanos]")) {
+    const clave = caja.dataset.clave!;
+    const max = Number(caja.dataset.max);
+    const t = JSON.parse(caja.dataset.t!);
+    const boton = caja.querySelector<HTMLButtonElement>("[data-boton]")!;
+    const platanos = [...caja.querySelectorAll<HTMLElement>(".platano")];
+    const tuyos = caja.querySelector<HTMLElement>("[data-tuyos]")!;
+    const nam = caja.querySelector<HTMLElement>("[data-nam]")!;
+    const guardado = `platanos:${clave}`;
+
+    let comidos = 0;
+    try {
+      comidos = Math.min(max, Number(localStorage.getItem(guardado)) || 0);
+    } catch {}
+
+    const pintar = () => {
+      platanos.forEach((p, i) => p.classList.toggle("comido", i < comidos));
+      tuyos.textContent = comidos >= max ? t.lleno : t.tuyos.replace("{n}", String(comidos));
+      boton.disabled = comidos >= max;
+    };
+    pintar();
+
+    boton.addEventListener("click", () => {
+      if (comidos >= max) return;
+      comidos++;
+      try {
+        localStorage.setItem(guardado, String(comidos));
+      } catch {}
+      pintar();
+      nam.classList.remove("ve");
+      void nam.offsetWidth; // reinicia la animación
+      nam.classList.add("ve");
+    });
+  }
+</script>

@@ -58,6 +58,21 @@ const { description = t.sitio.descripcion, image = new URL(RUTAS[idioma].og, Ast
         document.documentElement.dataset.theme = tema;
       })();
     </script>
+    {
+      import.meta.env.PROD && (
+        <script is:inline define:vars={{ sitio: new URL(Astro.site ?? "https://niltontaco.pages.dev").hostname }}>
+          // GoatCounter: visitas sin cookies. Solo en el sitio publicado; en localhost y en las vistas previas de cada
+          // rama no se carga, así las pruebas no ensucian las cifras. Los eventos de lectura: scripts/medir-lectura.ts.
+          if (location.hostname === sitio) {
+            const gc = document.createElement("script");
+            gc.async = true;
+            gc.src = "https://gc.zgo.at/count.js";
+            gc.dataset.goatcounter = "https://nilton.goatcounter.com/count";
+            document.head.append(gc);
+          }
+        </script>
+      )
+    }
   </head>
   <body>
     <a class="saltar" href="#contenido">{t.nav.saltar}</a>
@@ -82,14 +97,28 @@ const { description = t.sitio.descripcion, image = new URL(RUTAS[idioma].og, Ast
 
       // Los marcos de código se generan en español (lib/codigo.mjs); en inglés se traducen aquí.
       const ingles = raiz.lang === "en";
-      const textos = ingles ? { copiar: "Copy", copiado: "Copied", error: "Could not copy" } : { copiar: "Copiar", copiado: "Copiado", error: "No se pudo copiar" };
+      const textos = ingles
+        ? { copiar: "Copy", copiado: "Copied", error: "Could not copy", mas: (n: string) => `Show the rest of the code (${n} lines)`, menos: "Show less" }
+        : { copiar: "Copiar", copiado: "Copiado", error: "No se pudo copiar", mas: (n: string) => `Mostrar el resto del código (${n} líneas)`, menos: "Mostrar menos" };
       if (ingles) {
         for (const boton of document.querySelectorAll<HTMLButtonElement>("[data-copiar]")) {
           boton.textContent = textos.copiar;
           boton.setAttribute("aria-label", "Copy the code");
         }
+        for (const plegar of document.querySelectorAll<HTMLButtonElement>("[data-plegar]")) plegar.textContent = textos.mas(plegar.dataset.resto ?? "");
         for (const titulo of document.querySelectorAll(".codigo-titulo:not(.es-archivo)")) if (titulo.textContent === "texto") titulo.textContent = "text";
       }
+
+      // Botón que despliega o pliega el resto de un código largo (```lang plegable).
+      document.addEventListener("click", (e) => {
+        const boton = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-plegar]");
+        if (!boton) return;
+        const marco = boton.closest<HTMLElement>(".codigo");
+        if (!marco) return;
+        const abierto = marco.toggleAttribute("data-abierto");
+        boton.setAttribute("aria-expanded", String(abierto));
+        boton.textContent = abierto ? textos.menos : textos.mas(boton.dataset.resto ?? "");
+      });
 
       // Botón «Copiar» de los bloques de código. En la terminal copia solo los comandos (sin «$» ni la salida).
       document.addEventListener("click", async (e) => {

@@ -163,7 +163,7 @@ artículo existe, el mapa usa su título real.
   La búsqueda de texto usa **Pagefind**, que indexa el sitio al compilar: en `pnpm dev` solo se filtran
   comandos y títulos; con `pnpm build && pnpm preview` funciona completa.
 - **Índice flotante** en los artículos (desplegable en el celular) y **barra de progreso** de lectura.
-- **Hero con el mono**: arte de partículas interactivo (Canvas 2D, sin librerías) en `apps/web/src/scripts/mono.js`. Cuelga
+- **Hero con Monkya**: arte de partículas interactivo (Canvas 2D, sin librerías) en `apps/web/src/scripts/mono.js`. Cuelga
   de una rama, sigue el cursor y se balancea si lo empujas; se pausa fuera de pantalla y respeta «reducir movimiento».
 - **Inicio en bento**: artículo destacado, «Ahora», números reales del diario, quién soy y la serie.
 - **Tema claro/oscuro** persistente; las figuras cambian junto con la página.
@@ -183,6 +183,23 @@ Conecta el repositorio de GitHub en *Workers & Pages → Create → Pages → Co
 | Variables de entorno | `NODE_VERSION=24`, `PNPM_VERSION=12.4.1` |
 
 Cada rama distinta de `main` genera una URL de vista previa.
+
+### Los plátanos (el «me gusta» de cada artículo)
+
+Al final de cada artículo hay un racimo de 5 plátanos (`components/Platanos.astro`). Por ahora no hay servidor: lo que da cada lector (hasta 5 por artículo) se guarda solo en su `localStorage`, así que no hay un total compartido. La clave es el id del artículo en español, así ES y EN comparten la cuenta del lector.
+
+### Analítica (GoatCounter)
+
+Las visitas y la lectura se miden con [GoatCounter](https://nilton.goatcounter.com), sin cookies ni servidor propio. El script se carga en `layouts/Base.astro` solo en el sitio publicado (`niltontaco.pages.dev`): en `pnpm dev` y en las vistas previas de cada rama no se carga, así las pruebas no ensucian las cifras.
+
+Además de las visitas, cada artículo envía dos eventos (`scripts/medir-lectura.ts`), una sola vez por navegador y artículo:
+
+| Evento | Cuándo se envía |
+| --- | --- |
+| `lectura/comenzo/<id>` | Pasó de la introducción (llegó al primer subtítulo) y lleva 15 s con la pestaña visible |
+| `lectura/termino/<id>` | Llegó al cierre del artículo y lleva al menos un tercio del tiempo de lectura con la pestaña visible |
+
+En el panel de GoatCounter, la página del artículo da las visitas y los dos eventos dan cuántos empezaron y cuántos terminaron. Quien usa un bloqueador de anuncios no se cuenta.
 
 ## SEO incluido
 

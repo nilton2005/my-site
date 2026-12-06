@@ -6,6 +6,7 @@ import AudioResumen, { type HitoAudio } from "../components/AudioResumen.astro";
 import Indice from "../components/Indice.astro";
 import MapaSerie from "../components/MapaSerie.astro";
 import Portada from "../components/Portada.astro";
+import Platanos from "../components/Platanos.astro";
 import UbicacionSerie from "../components/UbicacionSerie.astro";
 import { AUTHOR, PERFILES, SITE } from "../config";
 import audios from "../data/audios.json";
@@ -74,7 +75,7 @@ const jsonLd = {
   alternate={traduccion && urlDe(traduccion)}
 >
   <div class="progreso" aria-hidden="true"><span data-progreso></span></div>
-  <article class="articulo" data-pagefind-body>
+  <article class="articulo" data-pagefind-body data-medir-lectura={articulo.id} data-titulo={titulo} data-minutos={minutos}>
     <span class="puntero-voz" data-puntero-voz aria-hidden="true">▸</span>
     <header class="encabezado">
       {
@@ -177,6 +178,7 @@ const jsonLd = {
       )
     }
     <footer class="cierre" data-pagefind-ignore>
+      <Platanos clave={idioma === "es" ? articulo.id : (articulo.data.traduccion ?? articulo.id)} />
       {etiquetas.length > 0 && (
         <ul class="etiquetas" aria-label={t.etiquetas}>
           {etiquetas.map((etiqueta) => <li>{etiqueta}</li>)}
@@ -217,6 +219,8 @@ const jsonLd = {
 </Base>
 
 <script>
+  import "../scripts/medir-lectura";
+
   // Barra de progreso de lectura: avanza con el scroll dentro del artículo.
   const barra = document.querySelector<HTMLElement>("[data-progreso]");
   const articulo = document.querySelector<HTMLElement>(".articulo");
@@ -570,6 +574,18 @@ const jsonLd = {
   }
   .prosa :global(.tabla) {
     overflow-x: auto;
+  }
+  /* en una tabla, «anywhere» deja que la columna se encoja a un carácter y parte hashes cortos como 8472c73;
+     «break-word» solo parte si no queda otra (y .tabla se desplaza en horizontal) */
+  .prosa :global(td code) {
+    overflow-wrap: break-word;
+  }
+  /* en móvil, una tabla que no cabe se desplaza ella sola, sin ensanchar la página */
+  @media (max-width: 700px) {
+    .prosa :global(table) {
+      display: block;
+      overflow-x: auto;
+    }
   }
 
   .ramas {

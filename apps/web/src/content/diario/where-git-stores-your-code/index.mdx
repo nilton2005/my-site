@@ -19,28 +19,201 @@ resumen:
 
 import Dato from "../../../components/Dato.astro";
 import Nota from "../../../components/Nota.astro";
+import MonoNota from "../../../components/MonoNota.astro";
+import Avalancha from "../../../components/figuras/Avalancha.astro";
 import LabCajones from "../../../components/labs/LabCajones.astro";
-import LabHuella from "../../../components/labs/LabHuella.astro";
+import LabTerminal from "../../../components/labs/LabTerminal.astro";
 import Pausa from "../../../components/Pausa.astro";
-import { blob, curiosos, historia, usos } from "./datos.ts";
+import SaberesPrevios from "../../../components/SaberesPrevios.astro";
+import Video from "../../../components/Video.astro";
+import { blob, curiosos, formato, gitCarpeta, historia, porQue, usos } from "./datos.ts";
 
 Every `git commit` saves a snapshot of your project. If you have a hundred files and make a hundred commits, are there ten thousand copies hidden somewhere? No: if a file didn't change, Git doesn't store it again. To understand how it pulls that off, you have to see where and how it stores each file.
 
-That's what this article is about. We follow one file, `hola.js`, from your folder to `.git/objects/`. Along the way you'll see the SHA-1 hash Git uses as a name, a bit of its history and how Git spreads objects across folders, all with real commands.
+That's what this article is about. We follow one file, `hola.js`, from your folder to `.git/objects/`, inside the `.git` folder. Along the way you'll see the SHA-1 hash Git uses as a name, a bit of its history and how Git spreads objects across folders, all with real commands.
 
 You don't need a terminal at hand: every step comes with a lab that runs right here on the page. If you want to repeat it in your own project, all the commands are at the end.
 
+<SaberesPrevios titulo="Bits, bytes, hexadecimal and SHA-1" minutos={5} idioma="en">
+
+In this article you'll see things like "21 bytes", `68` or `\0`. This is the minimum you need to read them without tripping.
+
+#### The bit: a 0 or a 1
+
+A **bit** is the smallest unit of information: it's `0` or `1`, like a switch that's off or on. Everything a computer stores, your code included, is bits.
+
+#### The byte: 8 bits together
+
+One bit says very little, so they're grouped in eights. That group is a **byte**. With 8 bits there are 2<sup>8</sup> = 256 combinations, from `00000000` to `11111111`, so a byte holds a number from 0 to 255.
+
+A file's size is how many bytes it has. When the article says `hola.js` is 21 bytes, that's 21 of those numbers, one after another. You can measure it with `wc -c hola.js`.
+
+#### Text is numbers too
+
+To store text, each character maps to a number (the standard is UTF-8, which for unaccented letters matches old ASCII). The word `hola` is 4 bytes:
+
+| Character | Number (decimal) | In bits | In hexadecimal |
+| --- | --- | --- | --- |
+| `h` | 104 | `01101000` | `68` |
+| `o` | 111 | `01101111` | `6f` |
+| `l` | 108 | `01101100` | `6c` |
+| `a` | 97 | `01100001` | `61` |
+
+"Invisible" characters are bytes too: the space is 32 (`20` in hexadecimal) and the newline `\n` is 10 (`0a`). And not every character takes one byte: in UTF-8 the Spanish `ñ` takes two (`c3 b1`). Later you'll see why that matters.
+
+#### Hexadecimal: a byte in two characters
+
+Writing bytes in bits is long (`01101000`), and in decimal they don't have the same width (`97`, `104`). That's why we use **hexadecimal**, base 16: the digits are `0`–`9` and then `a`–`f` (`a` = 10 … `f` = 15). Each hexadecimal digit is worth 4 bits, so a byte is always exactly two characters, from `00` to `ff`. For example, `68` = 6 × 16 + 8 = 104, the `h`.
+
+Node shows it to you like this:
+
+```js
+Buffer.from("hola"); // <Buffer 68 6f 6c 61>
+```
+
+And that's why a SHA-1 hash, which is 20 bytes (160 bits), is written with 40 hexadecimal characters.
+
+#### The null byte isn't the character "0"
+
+The **null byte** is the byte whose value is zero: `00` in hexadecimal, written `\0`. It's not the same as the `0` character you type, which is byte 48 (`30`). Git uses the null byte as a separator, and you'll see it in the header of objects.
+
+#### What SHA-1 does, in plain words
+
+SHA-1 is a function: you give it bytes and it gives you other bytes back. You can give it 4 bytes or a 2 GB video, and it always returns 20 bytes, written as 40 hexadecimal characters. That result is called a hash, or fingerprint.
+
+Inside, it does three things:
+
+1. **Fills.** It works in 64-byte blocks. If the data falls short of filling the last block, it pads it and writes down at the end how long the data was, so two inputs of different sizes never get mixed up.
+2. **Mixes.** It stirs the bits of each block 80 times in a row with simple operations: adding, rotating and combining. Each round uses the previous one's result, so changing a single bit at the start ends up changing almost everything at the end.
+3. **Delivers.** What's left after mixing every block is those 20 bytes.
+
+That gives you the two ideas you'll use throughout the article: the same bytes always give the same fingerprint, and you can't rebuild the content from the fingerprint.
+
+An example from vibe coding: you ask the AI to improve `hola.js`, try the result, don't like it and ask it to put it back the way it was. Did it leave it the same? You don't need to compare it line by line. If `git status` doesn't mark it as modified, the file is identical byte for byte to the one you saved, because Git compares its fingerprint with the one it had recorded. If the AI left an extra space or changed the line endings, the fingerprint is different and `git status` shows it.
+
+</SaberesPrevios>
+
 Let's start at the beginning. You run `git add hola.js` and the file "goes into" Git. But where, exactly? If you open the hidden `.git` folder you'll find an `objects/` directory full of two-character folders and files with 38-character names. Your code is in there, just not under the name you gave it.
 
-The short answer: **Git is a key-value database**. The value is the content of your file, and the key is a hash computed from that content. Try it yourself in the lab below: save a file, a copy under another name and a version with one letter changed, and watch what happens to the fingerprint.
+The short answer: **Git is a key-value database**. The value is the content of your file, and the key is a hash computed from that content. Try it yourself in the lab below, with a terminal and an editor: compute a file's fingerprint, store it, copy it under another name, rename it and change one letter, and watch what happens to the fingerprint and to `.git/objects/`. You don't need to remember the commands: the terminal suggests the next one.
 
-<LabHuella idioma="en" />
+<LabTerminal idioma="en" />
 
-## 1. Git stores content, not files
+## 1. The map: what's inside `.git`
 
-A file has two things: a **name** (`hola.js`) and **content** (`console.log("hola");` plus a newline: 21 bytes). Git stores them separately. The content goes into an object of type <Dato etiqueta="blob" titulo="What is a blob, and why is it called that?" items={blob} />; the name is kept by another object, the *tree*, which we'll cover later in the series.
+When you run `git init`, Git creates the <Dato etiqueta=".git folder" titulo="History of the .git folder" items={gitCarpeta} />. All of Git lives there: the files you edit are just a working copy of what's inside. For now, three things matter:
 
-That's why, in the lab, the `hola.js` label stays on the table and only the sheet travels. The consequence is direct: if you copy the file under another name, Git computes exactly the same hash and stores nothing new.
+```text
+.git/
+├── objects/   ← the store: all the content is kept here
+├── index      ← the list for the next commit: "this name → this content"
+└── refs/      ← the labels: branches and tags
+```
+
+This article is almost entirely about `objects/`. And the map already tells you something important: if you delete `.git`, your files stay on disk, but you lose the whole history (commits, branches, earlier versions). The other way around, copying just the `.git` folder somewhere else copies the entire repository.
+
+## 2. What is a hash?
+
+To store something in `objects/`, Git has to give it a name, and that name is a **hash**: a function that takes any amount of data and returns a fixed-size summary. Git uses SHA-1, which always returns 40 characters.
+
+Think of it as a fingerprint. Everyone has one, always the same, and it's almost impossible for two people to share theirs. But looking at the fingerprint, you can't rebuild the person. This is what it looks like with real text, without a trailing newline:
+
+<div class="tabla">
+
+| Input text | SHA-1 (40 hexadecimal characters) |
+| --- | --- |
+| `hola` | `99800b85d3383e3a2fb45eb7d0066a4879a9dad0` |
+| `Hola` (only the `H` changed) | `4e46dc0969e6621f2d61d2228e3cd91b75cd9edc` |
+| `hola.` (one more period) | `1089feffc1b103fc446b2f90ef4e40439f3d1e90` |
+| A million letters `a` (1 MB) | `34aa973cd4c4daa4f61eeb2bdbad27316534016f` |
+
+</div>
+
+You can check it with `printf 'hola' | sha1sum`. Five properties come out of that table, and they're what make Git work:
+
+<div class="tabla">
+
+| Property | What it means | Why Git cares |
+| --- | --- | --- |
+| **Deterministic** | The same input always gives the same output, on any computer | Two people get the same hash without talking |
+| **Fixed size** | Four letters or a megabyte: always 40 characters | It works as a short file name |
+| **Avalanche effect** | A tiny change changes the whole hash | It catches any change, however small |
+| **One-way** | You can't get the content back from the hash | That's why Git stores the content separately |
+| **Practically unique** | Finding two inputs with the same hash is extremely hard | The hash identifies the content |
+
+</div>
+
+Why 40 characters? SHA-1 produces 160 bits, that is, 20 bytes, and each byte is written with two hexadecimal characters (you saw this in the prerequisites).
+
+<Nota titulo="A hash is not encryption">
+  Encryption can be reversed if you have the key. A hash is never "decrypted": you can only compute it again and compare.
+</Nota>
+
+<MonoNota tipo="duda">
+
+I assumed that if I changed a single letter, the hash would barely change. It seemed logical: a small change, an almost identical fingerprint.
+
+</MonoNota>
+
+The most surprising property is the avalanche effect: in the table, `hola` and `Hola` look nothing alike. The same happens with the fingerprint Git computes for `hola.js`:
+
+```bash
+$ printf 'console.log("hola");\n' | git hash-object --stdin
+8472c73b5ad6a5727750f015fbff152a72ecea74
+$ printf 'console.log("Hola");\n' | git hash-object --stdin
+1205862a36ce6a8828b9e4072113870b3be8df7b
+```
+
+We only changed the `h` to an `H`, and 38 of the 40 characters are different. Don't take my word for it: change the line yourself and watch the fingerprint.
+
+<Avalancha />
+
+SHA-1 isn't Git's invention: it has its own <Dato etiqueta="history" titulo="History of SHA-1" items={historia} />, and there are some <Dato etiqueta="fun facts" titulo="Fun facts" items={curiosos} /> about it. They're optional: hover over the word (or tap it) and keep reading whenever you like.
+
+## 3. The content picks its own name
+
+In a normal file system, you pick the name, and the name leads you to the content. In Git it's the other way around: the content picks its name.
+
+```text
+Normal:  "notes.txt"  ──►  content        (the name says nothing about what's inside)
+Git:     content  ──►  SHA-1  ──►  8472c73b…  ──►  .git/objects/84/72c73b…
+```
+
+Picture a magic cloakroom: you hand over a coat, and the ticket you get isn't a random number; it's computed from the coat. That has three consequences:
+
+- If two people hand over identical coats, they get the same ticket, and the cloakroom keeps just one coat.
+- If someone alters the coat inside the cloakroom, it no longer matches its ticket: it shows.
+- Any cloakroom in the world would compute the same ticket for that coat.
+
+This is called **content-addressable storage**: the address comes from the content. At its core, Git is a key-value database:
+
+<div class="tabla">
+
+| | In Git |
+| --- | --- |
+| **Key** | The hash |
+| **Value** | The content (compressed) |
+| **Where** | `.git/objects/<first 2 characters>/<remaining 38>` |
+
+</div>
+
+And that's what sets Git apart: there's nothing to check. Someone programming in Arequipa and someone programming in Shandong (China) store the same `hola.js`, each on their own computer and without talking to each other, and both get `8472c73b…`. If the hashes match, the content is identical; if they don't, it's different. Nobody compares file by file: the name comes from the content itself. That's why, when two repositories sync, comparing names is enough to know which objects are missing, and the same content stored twice is a single object.
+
+<MonoNota tipo="duda">
+
+I wondered why Git didn't number the versions 1, 2, 3, like Subversion did. It seemed simpler than a 40-character hash.
+
+</MonoNota>
+
+Git can't do that, because numbering needs a central server handing out the numbers: if two people work offline, who gets to be revision 42? With hashes, everyone computes the identifier on their own computer. That's what lets Git be distributed: every clone is a complete repository.
+
+Git didn't invent the idea either. In April 2005, looking for a replacement for BitKeeper, Linus Torvalds tried Monotone, a system that already identified files by their SHA-1. He praised it, but dropped it as too slow for a project the size of Linux. Today the same idea is everywhere: see <Dato etiqueta="where else it's used" titulo="Where else this idea is used" items={usos} />.
+
+## 4. The blob: content without a name
+
+A file has two things: a name (`hola.js`) and content (`console.log("hola");` plus a newline: 21 bytes). Git stores them separately. The content goes into an object of type <Dato etiqueta="blob" titulo="What is a blob, and why is it called that?" items={blob} />; the name is kept by another object, the *tree*, which we'll cover later in the series.
+
+That's why, in the lab, the name `hola.js` doesn't appear anywhere in `.git/objects/`, and renaming the file doesn't change its fingerprint. The consequence is direct: if you copy the file under another name, Git computes exactly the same hash and stores nothing new.
 
 ```bash
 $ cp hola.js copia.js
@@ -49,7 +222,29 @@ $ git hash-object hola.js copia.js
 8472c73b5ad6a5727750f015fbff152a72ecea74
 ```
 
-## 2. The hash: a fingerprint of the content
+The blob stores only the content:
+
+<div class="tabla">
+
+| Does the blob store…? | |
+| --- | --- |
+| The file's content | Yes |
+| The name (`hola.js`) | No |
+| The folder it's in | No |
+| The modification date | No |
+| The author | No |
+
+</div>
+
+If the blob stored the name, `hola.js` and `copia.js` would give different hashes and Git would have to keep two copies. Splitting content from name is what makes it possible not to repeat. And there's another upside: when `git status` tells you `renamed: a.txt -> b.txt`, it knows because the blob stayed the same. That's why renaming or moving files with `git mv` doesn't bloat your repository.
+
+## 5. The formula: the hash has a header
+
+<MonoNota tipo="duda">
+
+I thought the hash was just the SHA-1 of my file: run `hola.js` through SHA-1 and done.
+
+</MonoNota>
 
 To compute the key, Git doesn't use your content alone. It prepends a header with the type and the size: `blob 21` followed by a null byte (`\0`). This is what goes into SHA-1:
 
@@ -71,26 +266,127 @@ $ printf 'blob 21\0console.log("hola");\n' | sha1sum
   If your editor saves the file with CRLF line endings, the file is 22 bytes long and the manual `sha1sum` calculation will give a different result. With `printf`, as above, you write exactly those bytes and get the same hashes.
 </Nota>
 
-### What happens inside SHA-1
+### The header, byte by byte
 
-Without getting into the math, these are the real steps of the algorithm:
+This formula (type, space, size, null byte and content) has its own <Dato etiqueta="history" titulo="The format hasn't changed in 20 years" items={formato} /> and few people know it: Git does not compute `SHA-1(content)`, but:
 
-1. **Padding.** The message (8 header bytes + 21 content bytes = 29 bytes) is padded to a multiple of 64 bytes, that is, 512 bits. This one fits in a single block.
-2. **Rounds.** SHA-1 works with five 32-bit words (A to E) and mixes them with the block over 80 rounds.
-3. **Result.** When the block ends, the five words are added to the values they started from. Together they are 5 × 32 = 160 bits, which in hexadecimal are the 40 characters of the hash.
+<p class="formula-cabecera">hash = SHA-1( <span class="parte" data-parte="tipo">blob</span> + <span class="parte" data-parte="espacio">space</span> + <span class="parte" data-parte="tamano">size in bytes</span> + <span class="parte" data-parte="nulo">\0</span> + <span class="parte" data-parte="contenido">content</span> )</p>
 
-Of all this, Git cares about two properties. First, it's **deterministic**: the same content gives the same hash on any computer, without anyone having to agree on it. Second, it has an **avalanche effect**: change a single letter and almost the entire hash changes:
+Each part has its own color, the same ones as in the video: here is what goes into SHA-1 for `hola.js`, laid out. Each box is one byte: the character on top and its hexadecimal value below.
+
+<Video
+  src="/video/cabecera-bytes-en.mp4"
+  poster="/video/cabecera-bytes-en.jpg"
+  titulo="The 29 bytes that go into SHA-1 for hola.js"
+  descripcion="30 seconds: first the 21 content bytes, then the 8 header bytes (blob, space, 21, null byte), the total of 29 and, finally, SHA-1."
+/>
+
+#### The mistake that cost me the most: 21 versus 29
+
+Two numbers look alike and aren't the same thing:
+
+- **21** is the size of the content. It's the one written, as text, inside the header.
+- **29** is the total size (8 header bytes + 21 content bytes). It isn't written anywhere: it's just how big everything going into SHA-1 is.
+
+<MonoNota tipo="error">
+
+I mixed them up in two ways: I thought SHA-1 received "the number 29", and also that the 29 went inside the header. Neither is true. SHA-1 doesn't receive a number: it receives the 29 bytes, one after another.
+
+</MonoNota>
+
+Compare what happens with each one. Only the first gives Git's hash:
+
+| Attempt | What goes into SHA-1 | Bytes | Hash | Same as Git? |
+| --- | --- | --- | --- | --- |
+| **Right** | `blob 21\0console.log("hola");\n` | 29 | `8472c73` | Yes |
+| Hashing “29” | `29` | 2 | `7719a1c` | No |
+| 29 in the header | `blob 29\0console.log("hola");\n` | 29 | `9f263c3` | No |
+| No header | `console.log("hola");\n` | 21 | `d080c0b` | No |
+
+One way to think about it: the 29 is like the weight of a package. The whole package goes through the machine (SHA-1) with everything inside it, not a label saying "29". That's why changing a single byte (an `h` for an `H`, or a `\n` for a `\r\n`) changes the entire hash: it's a different package.
+
+Check it yourself. These are the real values going into SHA-1, with `od`:
 
 ```bash
-$ printf 'console.log("Hola");\n' | git hash-object --stdin
-1205862a36ce6a8828b9e4072113870b3be8df7b
+$ printf 'blob 21\0console.log("hola");\n' | od -An -tx1 -c
 ```
 
-We only changed the `h` to an `H`, and 38 of the 40 characters are different.
+With that clear, this is what each part of the header does:
 
-If you're curious, there's more on this: the <Dato etiqueta="history" titulo="History of SHA-1" items={historia} />, some <Dato etiqueta="fun facts" titulo="Fun facts" items={curiosos} /> and <Dato etiqueta="where else it's used" titulo="Where else this idea is used" items={usos} />. They're optional: hover over the word (or tap it) and keep reading whenever you like.
+| Part | Value | What it's for |
+| --- | --- | --- |
+| <span class="parte" data-parte="tipo">blob</span> | The object's type | Git has 4 types (blob, tree, commit and tag). That way the same text as a blob and as a commit gets different hashes and they're never mixed up |
+| <span class="parte" data-parte="espacio">␣</span> | A space: one byte (`20`) | Separates the type from the size |
+| <span class="parte" data-parte="tamano">21</span> | The content's size in bytes, written as text | Git knows how much to read and can check the object is complete |
+| <span class="parte" data-parte="nulo">\0</span> | The null byte (value `00`) | Marks where the header ends and the content begins |
+| <span class="parte" data-parte="contenido">{'console.log("hola");\\n'}</span> | The content, as is | What you actually store |
 
-## 3. Where it ends up: `.git/objects/84/72c73b…`
+So why split the parts with a space and a `\0`, instead of writing them all glued together? The answer, with an example, is in this <Dato etiqueta="why this way" titulo="Why does the header have this shape?" items={porQue} />.
+
+#### Bytes, not characters
+
+The header's size counts bytes, and they don't always match characters. In UTF-8, letters like `ñ`, `á` or `é` take 2 bytes:
+
+| Text | Characters | Bytes | Correct header |
+| --- | --- | --- | --- |
+| `hola\n` | 5 | 5 | `blob 5\0` |
+| `año\n` | 4 | 5 | `blob 5\0`, not `blob 4` |
+
+And a line break counts too: Linux and Git Bash use `\n` (1 byte); Windows often uses `\r\n` (2 bytes). That's different content, and so a different hash (it's the Windows note above).
+
+#### Why `\0` as the separator?
+
+<MonoNota tipo="opinion" titulo="My deduction">
+
+This is my deduction, not something Git documents. Git is written in C, where strings end by convention with a `\0` byte. Putting it right after the header lets C's ordinary string functions read `blob 21` and stop on their own at that byte. Also, `\0` never appears inside the header (it only has letters, a space and digits), so there's no doubt where it ends. The content can contain `\0` (any binary file does), and it doesn't matter: Git knows how many bytes to read thanks to the size.
+
+</MonoNota>
+
+<MonoNota tipo="consejo">
+
+This trap isn't just Git's. In Node, `"año".length` is `3`, but it takes `4` bytes (`Buffer.byteLength("año")`). That difference causes real bugs: the HTTP `Content-Length` header must state bytes; if you compute it with `.length` and the text has accents or an `ñ`, the client gets a truncated response.
+
+</MonoNota>
+
+### Check it: SHA-1 by hand
+
+In the "Before you start" box at the top you saw what SHA-1 does: it fills, mixes and delivers. Now that you know the header, you can see it with the 29 bytes that go in for `hola.js`. They fit in a single 64-byte block: 232 bits of message, a `1` bit, 215 zeros and 64 bits holding the length add up to 512. This program does the three steps by hand and compares the result with Node's SHA-1. Save it as `sha1-by-hand.mjs` and run it with `node sha1-by-hand.mjs`:
+
+```js title="sha1-by-hand.mjs" plegable
+import { createHash } from "node:crypto";
+
+const msg = Buffer.concat([Buffer.from("blob 21\0"), Buffer.from('console.log("hola");\n')]);
+const zeros = (448 - ((msg.length * 8 + 1) % 512) + 512) % 512;
+console.log(msg.length * 8, "+ 1 +", zeros, "+ 64 =", msg.length * 8 + 1 + zeros + 64); // 232 + 1 + 215 + 64 = 512
+
+// The block: the message, one 0x80 byte (the 1 bit), zeros and the length in bits in the last 8 bytes
+const block = Buffer.alloc(64);
+msg.copy(block);
+block[msg.length] = 0x80;
+block.writeBigUInt64BE(BigInt(msg.length * 8), 56);
+
+const rol = (x, n) => ((x << n) | (x >>> (32 - n))) >>> 0;
+const W = Array.from({ length: 16 }, (_, i) => block.readUInt32BE(i * 4));
+for (let t = 16; t < 80; t++) W[t] = rol(W[t - 3] ^ W[t - 8] ^ W[t - 14] ^ W[t - 16], 1); // from 16 to 80 words
+
+const H = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476, 0xc3d2e1f0]; // initial values
+let [a, b, c, d, e] = H;
+for (let t = 0; t < 80; t++) {
+  const [f, k] =
+    t < 20 ? [(b & c) | (~b & d), 0x5a827999]
+    : t < 40 ? [b ^ c ^ d, 0x6ed9eba1]
+    : t < 60 ? [(b & c) | (b & d) | (c & d), 0x8f1bbcdc]
+    : [b ^ c ^ d, 0xca62c1d6];
+  const next = (rol(a, 5) + (f >>> 0) + e + k + W[t]) >>> 0;
+  [e, d, c, b, a] = [d, c, rol(b, 30), a, next];
+}
+console.log([a, b, c, d, e].map((v, i) => ((v + H[i]) >>> 0).toString(16).padStart(8, "0")).join(""));
+console.log(createHash("sha1").update(msg).digest("hex")); // the same: 8472c73b…
+```
+
+Both lines print the same thing: `8472c73b…`, the fingerprint Git gave `hola.js`.
+
+## 6. Where it ends up: `.git/objects/84/72c73b…`
 
 `git hash-object` only computes. With `-w` (*write*) it also stores the object. That's what `git add` does for you, and then it records the file name in the index.
 
@@ -102,7 +398,59 @@ $ ls .git/objects/84/
 72c73b5ad6a5727750f015fbff152a72ecea74
 ```
 
-The first two characters of the hash are the folder and the remaining 38 are the file name. There are 256 possible folders, from `00` to `ff`: instead of piling every object into a single folder, Git spreads them over 256. With 100,000 loose objects, that would be about 390 per folder. In the lab below, it's shelf 8, drawer 4. Does spreading really matter? In the sub-article that follows the pause, we measure it.
+An object stored like this, one file per object, is called a **loose object**. When there are many, Git packs them into *packfiles*; they'll get their own part in the series.
+
+<MonoNota tipo="duda">
+
+I wondered why `84` ended up as a folder. It seemed simpler to keep every object together in one.
+
+</MonoNota>
+
+The first two characters of the hash are the folder and the remaining 38 are the file name. Instead of piling every object into a single folder, Git spreads them out. In the lab below, `hola.js` is on shelf 8, drawer 4.
+
+### How many folders are there?
+
+Each hexadecimal character can be one of 16 symbols (`0`–`9` and `a`–`f`), and every character you add multiplies the possibilities by 16:
+
+<div class="tabla">
+
+| Characters | Math | Combinations | As folders |
+| --- | --- | --- | --- |
+| 1 | 16<sup>1</sup> | 16 | `0/` … `f/` |
+| 2 | 16<sup>2</sup> | 256 | `00/` … `ff/`, what Git uses |
+| 3 | 16<sup>3</sup> | 4,096 | `000/` … `fff/` |
+| 4 | 16<sup>4</sup> | 65,536 | `0000/` … `ffff/` |
+| 40 (the whole hash) | 16<sup>40</sup> = 2<sup>160</sup> | ≈ 1.46 × 10<sup>48</sup> | — |
+
+</div>
+
+That last number is in the same league as the atoms that make up the Earth (about 10<sup>50</sup>). That's why, in practice, two different contents don't produce the same hash by accident. And with 2 characters for the folder, 38 are left for the name: 16<sup>38</sup> ≈ 5.7 × 10<sup>45</sup> possible names in each one.
+
+### Why 2 characters and not 3 or 4?
+
+<MonoNota tipo="opinion" titulo="My reading">
+
+Git doesn't document an official reason: it's a design decision from 2005. What follows is how I understand it, as a balance between two opposite problems.
+
+</MonoNota>
+
+- **Too few folders**: each one fills up with thousands of files, and listing a folder like that is slow.
+- **Too many folders**: almost all of them stay empty or hold a single file, every new object forces Git to create a folder too, and `objects/` fills up with useless folders.
+
+The fact that tips the balance: Git rarely piles up many loose objects. Once there are more than about 6,700 (`gc.auto`, the default), it packs them. With that number in mind:
+
+<div class="tabla">
+
+| Folders | Objects per folder at 6,700 | At 100,000 (extreme case) | Problem |
+| --- | --- | --- | --- |
+| 16 (1 character) | ~419 | ~6,250 | Big folders, slow listings |
+| **256 (2 characters)** | ~26 | ~390 | Balanced |
+| 4,096 (3 characters) | ~1.6 | ~24 | You almost always have to create a new folder |
+| 65,536 (4 characters) | ~0.1 | ~1.5 | One folder per object: twice the entries for nothing |
+
+</div>
+
+With 2 characters, even in the extreme case, no folder goes past a few hundred files, and they're almost never empty. But does spreading really matter that much? And who decides which folder each object goes in? In the sub-article that follows the pause, we measure it.
 
 <LabCajones idioma="en" />
 
@@ -123,8 +471,11 @@ The first two characters of the hash are the folder and the remaining 38 are the
 
 | Stage | What happens | Command |
 | --- | --- | --- |
-| Your file | It has a name and content; the blob only cares about the content | — |
-| The hash | SHA-1 of `blob <bytes>\0` + content: 40 characters | `git hash-object` |
+| The `.git` folder | All of Git lives there; the content goes to `objects/` | `git init` |
+| The hash | A 40-character fingerprint: deterministic, with an avalanche effect | `sha1sum` |
+| The key | The content picks its name: Git is a key-value database | — |
+| Your file | It has a name and content; the blob stores only the content | — |
+| The formula | SHA-1 of `blob <bytes>\0` + content | `git hash-object` |
 | The storage | In `.git/objects/<2 characters>/<38 characters>` | `git hash-object -w` (or `git add`) |
 
 </div>
@@ -146,4 +497,4 @@ Git can also use SHA-256 instead of SHA-1 (`git init --object-format=sha256`). T
 
 ## What's next
 
-You now know which folder the object lands in. But what is actually inside that file? If you open it in an editor, there's nothing readable. In the next **Inside Git** article, which you can already read [as a preview](/en/journal/whats-inside-a-git-object/), we open it: `git cat-file`, the header, the null byte and zlib compression. After that come *trees*, which answer a different question: if the blob has no name, where does Git keep the fact that this content is called `hola.js`?
+You now know which folder the object lands in. But what is actually inside that file? If you open it in an editor, there's nothing readable. In the next Inside Git article, which you can already read [as a preview](/en/journal/whats-inside-a-git-object/), we open it: `git cat-file`, the header, the null byte and zlib compression. After that come *trees*, which answer a different question: if the blob has no name, where does Git keep the fact that this content is called `hola.js`?

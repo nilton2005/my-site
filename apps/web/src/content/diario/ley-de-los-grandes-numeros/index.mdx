@@ -32,7 +32,7 @@ En el experimento de las carpetas apareció algo que parece contradecirlo:
 | 100 000 | 131 | 34 % |
 | 1 000 000 | 296 | 8 % |
 
-La diferencia **creció**, de 131 a 296 objetos, pero en proporción **se achicó**, de 34 % a 8 %. Las dos cosas son ciertas a la vez, y la ley de los grandes números explica por qué.
+La diferencia creció, de 131 a 296 objetos, pero en proporción se achicó, de 34 % a 8 %. Las dos cosas son ciertas a la vez, y la ley de los grandes números explica por qué.
 
 ## Cinco monedas, cien mil lanzamientos
 
@@ -53,9 +53,9 @@ Y ningún lanzamiento «corrigió» a otro. Lo que pasa es que cada lanzamiento 
 
 ## La misma moneda, vista en caras
 
-Ahora mira la cifra de la derecha: no el porcentaje, sino cuántas caras hay **de más o de menos** respecto a la mitad. Si en 1 000 lanzamientos salen 520 caras, la diferencia es +20.
+Ahora mira la cifra de la derecha: no el porcentaje, sino cuántas caras hay de más o de menos respecto a la mitad. Si en 1 000 lanzamientos salen 520 caras, la diferencia es +20.
 
-Aquí pasa lo contrario: la diferencia **crece** en vez de achicarse. En mis cinco corridas, la que terminó más lejos, la de la semilla 42, acabó con 202 caras menos de la mitad (49 798 de 100 000). En proporción es apenas un 0,2 % de diferencia, pero en caras absolutas es mucho más que lo que había en los primeros lanzamientos.
+Aquí pasa lo contrario: la diferencia crece en vez de achicarse. En mis cinco corridas, la que terminó más lejos, la de la semilla 42, acabó con 202 caras menos de la mitad (49 798 de 100 000). En proporción es apenas un 0,2 % de diferencia, pero en caras absolutas es mucho más que lo que había en los primeros lanzamientos.
 
 Nada raro: las cinco se mueven dentro de una banda que se ensancha con la raíz cuadrada de los lanzamientos (en la matemática de abajo se ve por qué). En mis corridas, 1 003 de los 1 005 puntos que medí cayeron a menos de dos desvíos típicos de la mitad.
 
@@ -69,7 +69,7 @@ Cada lanzamiento es una variable que vale 1 (cara) o 0 (sello), con probabilidad
 
 1. **Promedio.** Cada lanzamiento aporta 1/2 cara en promedio, así que `H` vale en promedio `n/2`.
 2. **Variación de un solo lanzamiento.** Un lanzamiento varía por sí solo: su varianza es `p × (1 − p)` = 1/4.
-3. **Los lanzamientos son independientes**, y cuando las variables son independientes **las varianzas se suman**. Con `n` lanzamientos, la varianza de `H` es `n/4`.
+3. **Los lanzamientos son independientes**, y cuando las variables son independientes las varianzas se suman. Con `n` lanzamientos, la varianza de `H` es `n/4`.
 4. **El desvío típico** es la raíz de la varianza: `√n / 2`. Es lo que viste crecer en las caras de más o de menos.
 5. **La proporción** es `H / n`. Al dividir entre `n`, su desvío típico queda `(√n / 2) / n` = `1 / (2√n)`, o `50 / √n` puntos porcentuales. Es lo que viste achicarse en la distancia al 50 %.
 
@@ -83,7 +83,7 @@ Lo importante está en los pasos 4 y 5: el número de caras se desvía como `√
 | 10 000 | 50 caras | 0,5 puntos |
 | 100 000 | 158 caras | 0,16 puntos |
 
-Con esto se entiende la pregunta del principio. 7 caras de 10 está a unos 1,3 desvíos típicos de la mitad, algo común: en una moneda justa salen **7 o más caras en el 17,2 % de las tandas de 10**. En cambio, un 70 % de caras en 10 000 lanzamientos estaría a unos 40 desvíos típicos, algo que no vas a ver nunca.
+Con esto se entiende la pregunta del principio. 7 caras de 10 está a unos 1,3 desvíos típicos de la mitad, algo común: en una moneda justa salen 7 o más caras en el 17,2 % de las tandas de 10. En cambio, un 70 % de caras en 10 000 lanzamientos estaría a unos 40 desvíos típicos, algo que no vas a ver nunca.
 
 ### Qué dice la ley, con letra grande
 
@@ -91,7 +91,7 @@ La **ley (débil) de los grandes números** dice que, para cualquier margen ε q
 
 > P( | H/n − 1/2 | > ε ) → 0 cuando n → ∞
 
-Es una frase sobre la **proporción**. No dice que `H − n/2` tienda a cero (ya viste que no), y tampoco que el azar se compense. Dice que, a escala grande, el desorden de cada lanzamiento deja de importar *en proporción*.
+Es una frase sobre la proporción. No dice que `H − n/2` tienda a cero (ya viste que no), y tampoco que el azar se compense. Dice que, a escala grande, el desorden de cada lanzamiento deja de importar *en proporción*.
 
 Esta ley tiene más de tres siglos de <Dato etiqueta="historia" titulo="Historia de la ley de los grandes números" items={historia} />, hubo gente que lanzó monedas miles de veces para comprobarla (<Dato etiqueta="experimentos famosos" titulo="Experimentos famosos" items={curiosos} />) y está en más lugares de los que parece: <Dato etiqueta="dónde más se usa" titulo="Dónde más se usa" items={usos} />. Son opcionales: pasa el cursor por la palabra (o tócala) y sigue leyendo cuando quieras.
 
@@ -101,7 +101,7 @@ Esta ley tiene más de tres siglos de <Dato etiqueta="historia" titulo="Historia
 
 ## Las 256 carpetas son 256 monedas
 
-Un objeto de Git cae en la carpeta `84` o en la `a3`, y entre las dos hay 254 opciones más. Para **una** carpeta concreta es una moneda sesgada: cae ahí con probabilidad 1/256 y en otra con probabilidad 255/256.
+Un objeto de Git cae en la carpeta `84` o en la `a3`, y entre las dos hay 254 opciones más. Para una carpeta concreta es una moneda sesgada: cae ahí con probabilidad 1/256 y en otra con probabilidad 255/256.
 
 Con `n` objetos, la cantidad que acaba en esa carpeta es como `H`, con otra probabilidad:
 
@@ -121,13 +121,13 @@ La cifra grande de abajo es el desvío relativo medido, y debajo está lo que pr
 
 <Grafica grafica="dispersion" idioma="es" plegada />
 
-Cada medida es **una sola corrida** de 256 carpetas, así que tiene algo de ruido. Con 100 000 objetos mi corrida dio 5,3 % y la teoría dice 5,06 %; repetí el experimento 30 veces con otros nombres de archivo y el promedio fue 5,02 %.
+Cada medida es una sola corrida de 256 carpetas, así que tiene algo de ruido. Con 100 000 objetos mi corrida dio 5,3 % y la teoría dice 5,06 %; repetí el experimento 30 veces con otros nombres de archivo y el promedio fue 5,02 %.
 
 ### Una predicción
 
-Con la fórmula puedo hacer algo que da más gusto que explicar lo que ya pasó: predecir. Con **10 millones** de objetos, el desvío típico sería `√(10 000 000 / 256)` ≈ 198 sobre un promedio de 39 062, es decir **0,51 %**. Y la diferencia entre la carpeta más llena y la más vacía, que en mis corridas fue de unos 5 a 6 desvíos típicos, andaría por los 1 100.
+Con la fórmula puedo hacer algo que da más gusto que explicar lo que ya pasó: predecir. Con 10 millones de objetos, el desvío típico sería `√(10 000 000 / 256)` ≈ 198 sobre un promedio de 39 062, es decir 0,51 %. Y la diferencia entre la carpeta más llena y la más vacía, que en mis corridas fue de unos 5 a 6 desvíos típicos, andaría por los 1 100.
 
-Lo medí con 10 000 000 de SHA-1 (tardó casi un minuto). La carpeta menor tuvo 38 404 objetos y la mayor 39 566: una diferencia de **1 162**, y un desvío relativo de **0,50 %**. La predicción acertó.
+Lo medí con 10 000 000 de SHA-1 (tardó casi un minuto). La carpeta menor tuvo 38 404 objetos y la mayor 39 566: una diferencia de 1 162, y un desvío relativo de 0,50 %. La predicción acertó.
 
 ## Lo que esto cambia en Git
 
@@ -171,7 +171,7 @@ Los datos de las gráficas de este artículo (con semilla fija, para que salgan 
 ## En resumen
 
 - La proporción se acerca a la probabilidad real y la diferencia absoluta se aleja: una se achica como `1/√n` y la otra crece como `√n`.
-- El azar **no se compensa**: se diluye. Cada lanzamiento nuevo pesa menos.
+- El azar no se compensa: se diluye. Cada lanzamiento nuevo pesa menos.
 - El desvío típico de `n` lanzamientos de una moneda justa es `√n / 2`; el de la proporción, `50 / √n` puntos.
 - Una carpeta de Git es una moneda sesgada (1/256), y por eso su desvío relativo es `16 / √n`. Medido: 5,3 % con 100 000 objetos (5,02 % de promedio en 30 repeticiones) y 0,50 % con 10 millones.
 - La ley necesita intentos independientes y muchos de ellos: con pocos, el azar se nota.

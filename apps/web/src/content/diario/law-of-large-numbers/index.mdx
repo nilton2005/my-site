@@ -32,7 +32,7 @@ In the folders experiment something showed up that seems to contradict it:
 | 100,000 | 131 | 34% |
 | 1,000,000 | 296 | 8% |
 
-The difference **grew**, from 131 to 296 objects, but in proportion it **shrank**, from 34% to 8%. Both things are true at once, and the law of large numbers explains why.
+The difference grew, from 131 to 296 objects, but in proportion it shrank, from 34% to 8%. Both things are true at once, and the law of large numbers explains why.
 
 ## Five coins, a hundred thousand flips
 
@@ -53,9 +53,9 @@ And no flip "corrected" another. What happens is that each new flip weighs less:
 
 ## The same coin, seen in heads
 
-Now look at the number on the right: not the percentage, but how many heads you are **over or under** the half. If 1,000 flips give 520 heads, the difference is +20.
+Now look at the number on the right: not the percentage, but how many heads you are over or under the half. If 1,000 flips give 520 heads, the difference is +20.
 
-Here the opposite happens: the difference **grows** instead of shrinking. In my five runs, the one that ended furthest, seed 42, finished with 202 heads fewer than half (49,798 out of 100,000). In proportion that's only a 0.2% gap, but in absolute heads it's far more than anything in the first flips.
+Here the opposite happens: the difference grows instead of shrinking. In my five runs, the one that ended furthest, seed 42, finished with 202 heads fewer than half (49,798 out of 100,000). In proportion that's only a 0.2% gap, but in absolute heads it's far more than anything in the first flips.
 
 Nothing odd: all five move inside a band that widens with the square root of the flips (the math below shows why). In my runs, 1,003 of the 1,005 points I measured fell within two standard deviations of the half.
 
@@ -69,7 +69,7 @@ Each flip is a variable worth 1 (heads) or 0 (tails), each with probability 1/2.
 
 1. **Average.** Each flip contributes 1/2 a head on average, so `H` is `n/2` on average.
 2. **Variation of one flip.** A single flip varies on its own: its variance is `p × (1 − p)` = 1/4.
-3. **The flips are independent**, and when variables are independent **their variances add up**. With `n` flips, the variance of `H` is `n/4`.
+3. **The flips are independent**, and when variables are independent their variances add up. With `n` flips, the variance of `H` is `n/4`.
 4. **The standard deviation** is the square root of the variance: `√n / 2`. That's what you saw growing in heads above or below half.
 5. **The share** is `H / n`. Dividing by `n`, its standard deviation becomes `(√n / 2) / n` = `1 / (2√n)`, or `50 / √n` percentage points. That's what you saw shrinking in the distance from 50%.
 
@@ -83,7 +83,7 @@ What matters is in steps 4 and 5: the number of heads strays like `√n`, and th
 | 10,000 | 50 heads | 0.5 points |
 | 100,000 | 158 heads | 0.16 points |
 
-That answers the opening question. 7 heads out of 10 is about 1.3 standard deviations from the half, which is common: with a fair coin you get **7 or more heads in 17.2% of batches of 10**. A 70% share of heads in 10,000 flips, on the other hand, would be about 40 standard deviations out, something you will never see.
+That answers the opening question. 7 heads out of 10 is about 1.3 standard deviations from the half, which is common: with a fair coin you get 7 or more heads in 17.2% of batches of 10. A 70% share of heads in 10,000 flips, on the other hand, would be about 40 standard deviations out, something you will never see.
 
 ### What the law says, in big print
 
@@ -91,7 +91,7 @@ The **(weak) law of large numbers** says that, for any margin ε you pick, howev
 
 > P( | H/n − 1/2 | > ε ) → 0 as n → ∞
 
-It's a statement about the **share**. It doesn't say `H − n/2` goes to zero (you've seen it doesn't), and it doesn't say chance makes up for anything. It says that at a large scale, the disorder of each flip stops mattering *in proportion*.
+It's a statement about the share. It doesn't say `H − n/2` goes to zero (you've seen it doesn't), and it doesn't say chance makes up for anything. It says that at a large scale, the disorder of each flip stops mattering *in proportion*.
 
 This law has more than three centuries of <Dato etiqueta="history" titulo="History of the law of large numbers" items={historia} />, some people flipped coins thousands of times to check it (<Dato etiqueta="famous experiments" titulo="Famous experiments" items={curiosos} />) and it shows up in more places than you'd think: <Dato etiqueta="where else it's used" titulo="Where else it's used" items={usos} />. They're optional: hover over the word (or tap it) and keep reading whenever you like.
 
@@ -101,7 +101,7 @@ This law has more than three centuries of <Dato etiqueta="history" titulo="Histo
 
 ## The 256 folders are 256 coins
 
-A Git object lands in folder `84` or in `a3`, and between the two there are 254 more options. For **one** particular folder it's a biased coin: it lands there with probability 1/256 and somewhere else with probability 255/256.
+A Git object lands in folder `84` or in `a3`, and between the two there are 254 more options. For one particular folder it's a biased coin: it lands there with probability 1/256 and somewhere else with probability 255/256.
 
 With `n` objects, the number that end up in that folder behaves like `H`, with a different probability:
 
@@ -121,13 +121,13 @@ The big number at the bottom is the measured relative deviation, and below it is
 
 <Grafica grafica="dispersion" idioma="en" plegada />
 
-Each measurement is **a single run** of 256 folders, so it carries some noise. With 100,000 objects my run gave 5.3% and theory says 5.06%; I repeated the experiment 30 times with other file names and the average was 5.02%.
+Each measurement is a single run of 256 folders, so it carries some noise. With 100,000 objects my run gave 5.3% and theory says 5.06%; I repeated the experiment 30 times with other file names and the average was 5.02%.
 
 ### A prediction
 
-With the formula I can do something more satisfying than explaining what already happened: predict. With **10 million** objects, the standard deviation would be `√(10,000,000 / 256)` ≈ 198 around an average of 39,062, that is **0.51%**. And the difference between the fullest and the emptiest folder, which in my runs was about 5 to 6 standard deviations, would be around 1,100.
+With the formula I can do something more satisfying than explaining what already happened: predict. With 10 million objects, the standard deviation would be `√(10,000,000 / 256)` ≈ 198 around an average of 39,062, that is 0.51%. And the difference between the fullest and the emptiest folder, which in my runs was about 5 to 6 standard deviations, would be around 1,100.
 
-I measured it with 10,000,000 SHA-1 hashes (it took almost a minute). The lowest folder had 38,404 objects and the highest 39,566: a difference of **1,162**, and a relative deviation of **0.50%**. The prediction held.
+I measured it with 10,000,000 SHA-1 hashes (it took almost a minute). The lowest folder had 38,404 objects and the highest 39,566: a difference of 1,162, and a relative deviation of 0.50%. The prediction held.
 
 ## What this changes in Git
 
@@ -171,7 +171,7 @@ The data behind this article's graphs (with a fixed seed, so they always come ou
 ## In short
 
 - The share closes in on the true probability and the absolute difference drifts away: one shrinks like `1/√n` and the other grows like `√n`.
-- Chance does **not make up for anything**: it dilutes. Each new flip weighs less.
+- Chance does not make up for anything: it dilutes. Each new flip weighs less.
 - The standard deviation of `n` flips of a fair coin is `√n / 2`; for the share, `50 / √n` points.
 - A Git folder is a biased coin (1/256), so its relative deviation is `16 / √n`. Measured: 5.3% with 100,000 objects (5.02% on average over 30 repeats) and 0.50% with 10 million.
 - The law needs independent attempts and lots of them: with few, chance shows.

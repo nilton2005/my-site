@@ -14,8 +14,9 @@ resumen:
 
 import Reparto from "../../../components/figuras/Reparto.astro";
 import Nota from "../../../components/Nota.astro";
+import MonoNota from "../../../components/MonoNota.astro";
 
-En el artículo anterior vimos que Git guarda cada objeto en `.git/objects/<2 caracteres>/<38 caracteres>`, y que hay 256 carpetas posibles. También dije que los objetos se reparten casi por igual entre ellas. Lo que no expliqué es **quién hace ese reparto**. A mí me costó más de cinco días entenderlo, así que aquí va el camino completo: mis dudas, mis suposiciones equivocadas y la respuesta.
+En el artículo anterior vimos que Git guarda cada objeto en `.git/objects/<2 caracteres>/<38 caracteres>`, y que hay 256 carpetas posibles. También dije que los objetos se reparten casi por igual entre ellas. Lo que no expliqué es quién hace ese reparto. A mí me costó más de cinco días entenderlo, así que aquí va el camino completo: mis dudas, mis suposiciones equivocadas y la respuesta.
 
 Si llegaste desde la pausa del artículo anterior y todavía no lo has pensado, vuelve y tómate tu tiempo. Esta página tiene la respuesta.
 
@@ -27,13 +28,19 @@ Solo tenía una pista: *«el reparto es parejo por la naturaleza de SHA-1»*. Na
 2. Me pregunté cómo esas propiedades podían hacer que los objetos se guardaran de forma uniforme.
 3. Me quedé trabado, porque ya no tenía más pistas.
 
-Entonces pedí ayuda, y me dieron dos pistas: que el reparto sale de la **estadística** y que dos caracteres hexadecimales dan **256 combinaciones** (16 × 16). Con eso empezaron mis suposiciones, y varias estaban equivocadas:
+Entonces pedí ayuda, y me dieron dos pistas: que el reparto sale de la estadística y que dos caracteres hexadecimales dan 256 combinaciones (16 × 16). Con eso empezaron mis suposiciones.
+
+<MonoNota tipo="error">
+
+Varias de estas estaban equivocadas:
 
 - *«Git debe llevar la cuenta de cuántos archivos hay en cada carpeta y repartir.»*
 - *«Si la versión 2 de un archivo empieza con los mismos dos caracteres que la versión 1, se acumularían ahí.»*
 - *«Si todo es probabilidad, ¿cómo puede ser Git determinista? ¿Y si todos los objetos caen en una sola carpeta?»*
 
-Lo que me hizo clic fue esta idea: **Git confía en que sumar muchas cosas casi aleatorias da un resultado casi parejo.** Y luego el ejemplo de la moneda: si la lanzas una vez, no sabes qué sale; con 10 lanzamientos pueden salir 7 caras y 3 sellos; con 10 000, estarás muy cerca de 50 % y 50 %. Con las 256 carpetas pasa lo mismo, solo que la «moneda» tiene 256 caras.
+</MonoNota>
+
+Lo que me hizo clic fue esta idea: Git confía en que sumar muchas cosas casi aleatorias da un resultado casi parejo. Y luego el ejemplo de la moneda: si la lanzas una vez, no sabes qué sale; con 10 lanzamientos pueden salir 7 caras y 3 sellos; con 10 000, estarás muy cerca de 50 % y 50 %. Con las 256 carpetas pasa lo mismo, solo que la «moneda» tiene 256 caras.
 
 ## El experimento
 
@@ -49,7 +56,7 @@ Prueba tres cosas:
 
 ## La respuesta corta
 
-> **Git no reparte nada.** No cuenta, no decide, no balancea. El hash ya es un número casi aleatorio, así que sus dos primeros caracteres caen en una de 256 opciones con casi la misma probabilidad. Cada objeto va a la carpeta que su propio hash le marca. El reparto parejo no es una regla de Git: es una **consecuencia estadística** del hash.
+> **Git no reparte nada.** No cuenta, no decide, no balancea. El hash ya es un número casi aleatorio, así que sus dos primeros caracteres caen en una de 256 opciones con casi la misma probabilidad. Cada objeto va a la carpeta que su propio hash le marca. El reparto parejo no es una regla de Git: es una consecuencia estadística del hash.
 
 ## Mis dudas, una por una
 
@@ -63,16 +70,16 @@ Son dos niveles distintos, y confundirlos fue mi mayor error:
 
 | Nivel | ¿Es predecible? |
 | --- | --- |
-| **Un objeto:** ¿qué hash le toca a este contenido? | **Sí, siempre.** El mismo contenido da el mismo hash en cualquier computadora |
-| **Todos los objetos juntos:** ¿cuántos caen en cada carpeta? | **Uno por uno no se puede predecir, pero el conjunto es ordenado** |
+| **Un objeto:** ¿qué hash le toca a este contenido? | Sí, siempre. El mismo contenido da el mismo hash en cualquier computadora |
+| **Todos los objetos juntos:** ¿cuántos caen en cada carpeta? | Uno por uno no se puede predecir, pero el conjunto es ordenado |
 
 Git es 100 % determinista. Lo que parece azar es que dos contenidos distintos dan hashes que no se parecen en nada (el efecto avalancha del artículo anterior). Nadie lanza un dado, pero el resultado se comporta como si alguien lo lanzara.
 
 ### ¿Y si dos versiones caen en la misma carpeta?
 
-No pasa nada. Lo que identifica a un objeto es el **hash completo de 40 caracteres**, no la carpeta. Los dos primeros caracteres solo dicen en qué cajón se guarda; los otros 38 lo distinguen de los demás que estén ahí.
+No pasa nada. Lo que identifica a un objeto es el hash completo de 40 caracteres, no la carpeta. Los dos primeros caracteres solo dicen en qué cajón se guarda; los otros 38 lo distinguen de los demás que estén ahí.
 
-Y que dos objetos coincidan es normal: la probabilidad de que dos objetos concretos coincidan es 1/256 (≈ 0,4 %), pero con 100 objetos hay 4 950 parejas posibles, así que se esperan unas **19 coincidencias** (4 950 ÷ 256). Es la cifra «parejas en un mismo cajón» del experimento.
+Y que dos objetos coincidan es normal: la probabilidad de que dos objetos concretos coincidan es 1/256 (≈ 0,4 %), pero con 100 objetos hay 4 950 parejas posibles, así que se esperan unas 19 coincidencias (4 950 ÷ 256). Es la cifra «parejas en un mismo cajón» del experimento.
 
 Además, las versiones de un archivo no se parecen entre sí, aunque cambies una letra: el hash de `console.log("hola");` empieza con `84` y el de `console.log("Hola");`, con `12`.
 
@@ -82,9 +89,9 @@ Es posible en teoría, pero absurdamente improbable. La probabilidad de que `n` 
 
 ### ¿No debería «compensarse» el azar?
 
-Este es el error más común. Si en una moneda salen 7 caras y 3 sellos, mucha gente piensa que «ya toca sello». **No toca**: la moneda no tiene memoria, y el siguiente lanzamiento sigue siendo 50/50. Entonces, ¿cómo llegamos a 50 %? **Por dilución, no por corrección.**
+Este es el error más común. Si en una moneda salen 7 caras y 3 sellos, mucha gente piensa que «ya toca sello». No toca: la moneda no tiene memoria, y el siguiente lanzamiento sigue siendo 50/50. Entonces, ¿cómo llegamos a 50 %? Por dilución, no por corrección.
 
-Si después de esos 10 lanzamientos haces otros 10 000 y salen exactamente 5 000 caras, el total es 5 007 de 10 010, es decir, **50,02 %**. El 7-3 inicial no se compensó: quedó diluido.
+Si después de esos 10 lanzamientos haces otros 10 000 y salen exactamente 5 000 caras, el total es 5 007 de 10 010, es decir, 50,02 %. El 7-3 inicial no se compensó: quedó diluido.
 
 Y sí se pueden repetir resultados: tres caras seguidas ocurren 1 de cada 8 veces. Con 256 caras, repetir la misma dos veces seguidas ocurre 1 de cada 256. Lo que es muy probable (255 de 256) es que el siguiente lanzamiento caiga en otra cara.
 
@@ -97,10 +104,10 @@ Hice el experimento con SHA-1 real, repartiendo archivos en las 256 carpetas:
 | 10 | 0,04 | 0 – 1 | 1 | — | 246 |
 | 100 | 0,4 | 0 – 2 | 2 | — | 174 |
 | 1 000 | 3,9 | 0 – 11 | 11 | 282 % | 6 |
-| 100 000 | 390,6 | 329 – 460 | **131** | 34 % | 0 |
-| 1 000 000 | 3 906,3 | 3 751 – 4 047 | **296** | 8 % | 0 |
+| 100 000 | 390,6 | 329 – 460 | 131 | 34 % | 0 |
+| 1 000 000 | 3 906,3 | 3 751 – 4 047 | 296 | 8 % | 0 |
 
-Fíjate en las dos columnas del medio. La diferencia entre la carpeta más llena y la más vacía **crece** (de 131 a 296 objetos), pero **en proporción se achica** (de 34 % a 8 %). «Más parejo» significa más parejo *en proporción*. Eso dice la ley de los grandes números: la proporción se acerca a la probabilidad real, aunque el conteo absoluto se aleje.
+Fíjate en las dos columnas del medio. La diferencia entre la carpeta más llena y la más vacía crece (de 131 a 296 objetos), pero en proporción se achica (de 34 % a 8 %). «Más parejo» significa más parejo *en proporción*. Eso dice la ley de los grandes números: la proporción se acerca a la probabilidad real, aunque el conteo absoluto se aleje.
 
 Dato para medir qué tan lejos queda cada carpeta: el desvío típico es de unos √(n/256). Con 100 000 objetos es ≈ 20 sobre un promedio de 390; con un millón, ≈ 62 sobre 3 906.
 
@@ -125,9 +132,9 @@ console.log(Math.min(...cajones), Math.max(...cajones)); // 329 460
 
 Hasta aquí di por hecho que repartir es mejor, pero no lo había medido. Git no permite una disposición plana, así que lo simulé con Node: los mismos archivos, con los mismos nombres de hash, en dos disposiciones. Una sola carpeta, y 256 carpetas como `.git/objects/`. Es una simulación del sistema de archivos, no de Git, y los números son de mi computadora (Windows, NTFS). En otro sistema cambiarán, pero la forma de la curva no.
 
-Primero, algo que no esperaba: **buscar un archivo cuando ya conoces su nombre completo apenas cambia.** Con 10 000 archivos tardó 18 µs en las dos disposiciones, y con 100 000, 41 µs en la carpeta plana contra 25 µs en las 256. Mi lectura es que el sistema de archivos guarda los nombres de cada carpeta en una estructura ordenada y no necesita recorrerlos.
+Primero, algo que no esperaba: buscar un archivo cuando ya conoces su nombre completo apenas cambia. Con 10 000 archivos tardó 18 µs en las dos disposiciones, y con 100 000, 41 µs en la carpeta plana contra 25 µs en las 256. Mi lectura es que el sistema de archivos guarda los nombres de cada carpeta en una estructura ordenada y no necesita recorrerlos.
 
-Lo que se dispara es todo lo que obliga a **listar** la carpeta. Un caso real: cuando escribes `git cat-file -p 8472c73b` solo le das 8 caracteres. Git no puede construir el nombre del archivo: sabe en qué carpeta mirar (`84/`), pero tiene que mirar dentro y comparar el resto. Con 256 carpetas son unos 390 nombres a comparar. Con una sola, son todos:
+Lo que se dispara es todo lo que obliga a listar la carpeta. Un caso real: cuando escribes `git cat-file -p 8472c73b` solo le das 8 caracteres. Git no puede construir el nombre del archivo: sabe en qué carpeta mirar (`84/`), pero tiene que mirar dentro y comparar el resto. Con 256 carpetas son unos 390 nombres a comparar. Con una sola, son todos:
 
 | Objetos | Una sola carpeta | 256 carpetas | Diferencia |
 | --- | --- | --- | --- |
@@ -174,7 +181,7 @@ El script mide una sola vez y en frío, así que los números saltan de una ejec
 
 ## Una consecuencia curiosa: `git gc --auto`
 
-Hay un número que recordaba de alguna parte: unos 6 500 objetos. Resultó ser **6 700**, el valor por defecto de `gc.auto`. Según la documentación, cuando hay *«approximately more than this many loose objects»*, `git gc --auto` empaqueta los objetos sueltos. Fíjate en el *approximately*.
+En el artículo anterior usé un número para razonar por qué 2 caracteres: 6 700, el valor por defecto de `gc.auto`. Según la documentación, cuando hay *«approximately more than this many loose objects»*, `git gc --auto` empaqueta los objetos sueltos. Fíjate en el *approximately*.
 
 Me pregunté cómo sabe Git cuántos objetos sueltos hay sin recorrer las 256 carpetas. Hice un experimento:
 
@@ -196,9 +203,9 @@ git config gc.auto 1281
 git gc --auto                 # Auto packing the repository for optimum performance.
 ```
 
-Con 2 000 objetos y un umbral de 1 537, Git **no** empaquetó, aunque el total lo supera. Con 1 281, sí. Lo que observé es que decide mirando **una sola carpeta**, la `17`: divide el umbral entre 256, redondeando hacia arriba (1 537 ÷ 256 → 7; 1 281 ÷ 256 → 6) y compara con los archivos que hay ahí (7 no supera 7; 7 sí supera 6). Es una deducción a partir de mi experimento, y es coherente con la palabra *approximately* de la documentación.
+Con 2 000 objetos y un umbral de 1 537, Git no empaquetó, aunque el total lo supera. Con 1 281, sí. Lo que observé es que decide mirando una sola carpeta, la `17`: divide el umbral entre 256, redondeando hacia arriba (1 537 ÷ 256 → 7; 1 281 ÷ 256 → 6) y compara con los archivos que hay ahí (7 no supera 7; 7 sí supera 6). Es una deducción a partir de mi experimento, y es coherente con la palabra *approximately* de la documentación.
 
-Es la prueba más bonita de todas: Git **cuenta una carpeta y multiplica por 256**, porque confía en que el reparto es parejo. Si las carpetas estuvieran desbalanceadas, esa estimación no tendría sentido.
+Es la prueba más bonita de todas: Git cuenta una carpeta y multiplica por 256, porque confía en que el reparto es parejo. Si las carpetas estuvieran desbalanceadas, esa estimación no tendría sentido.
 
 <Nota titulo="Ojo">
   Esto es para los objetos <strong>sueltos</strong>. En repositorios grandes, <code>git gc</code> los junta en archivos <em>packfile</em> (<code>.git/objects/pack/</code>), y ahí ya no hay carpetas de dos caracteres. Es otra historia para otro artículo.
@@ -206,7 +213,19 @@ Es la prueba más bonita de todas: Git **cuenta una carpeta y multiplica por 256
 
 ## Lo que todavía no sé
 
-¿Por qué justo **256** carpetas, y no 16 o 4 096? Ahora sé que repartir importa y cuánto, pero eso no explica el número exacto. No encontré una explicación oficial y prefiero no inventarla. Lo que sí puedes razonar: con menos carpetas habría más archivos en cada una; con más, habría más carpetas que crear y recorrer. Si sabes la razón histórica, me encantaría conocerla.
+<MonoNota tipo="duda">
+
+Me pregunté por qué justo 256 carpetas, y no 16 o 4 096.
+
+</MonoNota>
+
+En el artículo anterior di mi lectura: un equilibrio entre carpetas llenas y carpetas vacías, sabiendo que `gc.auto` casi nunca deja pasar de 6 700 objetos sueltos. Las mediciones de aquí la apoyan: con 256, ninguna carpeta pasa de unos cientos de nombres, y buscar dentro de una es casi gratis.
+
+<MonoNota tipo="opinion">
+
+Pero sigue siendo una lectura mía: no encontré una explicación oficial de 2005. Si sabes la razón histórica, me encantaría conocerla.
+
+</MonoNota>
 
 ## Pruébalo tú
 
@@ -222,7 +241,7 @@ En el `prueba` de arriba, con 2 000 objetos, dice `2` y `16`: un promedio de 7,8
 
 ## En resumen
 
-- Git **no reparte**: el hash ya lo hace, porque dos contenidos distintos dan hashes sin relación entre sí.
+- Git no reparte: el hash ya lo hace, porque dos contenidos distintos dan hashes sin relación entre sí.
 - Es determinista para cada objeto y estadístico para el conjunto. No hay contradicción.
 - Que dos objetos caigan en la misma carpeta es normal; lo que identifica a un objeto es el hash completo.
 - El azar no se compensa: se diluye. «Más parejo» es en proporción, no en cantidad absoluta.

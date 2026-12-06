@@ -34,3 +34,28 @@ export const blob = [
   `<strong>Where the word comes from.</strong> A <em>blob</em> is a shapeless lump. Jim Starkey, at Digital Equipment Corporation, used it for opaque data a database stores without looking inside, and the name made it into Rdb/VMS. He said it referred to the monster in the film <em>The Blob</em> (1958).`,
   `<strong>Binary Large Object?</strong> That acronym came later. Terry McKiever, in marketing at Apollo Computer, felt it needed to be an abbreviation and used <em>basic large object</em>; over time <em>binary large object</em> won. Starkey's take: "Blob don't stand for nothin'."`,
 ];
+
+export const gitCarpeta = [
+  `<strong>April 7, 2005.</strong> Linus Torvalds makes Git's first commit, with the message <em>"Initial revision of "git", the information manager from hell"</em>. The Linux kernel had just lost its free BitKeeper license and an alternative was needed right away.`,
+  `<strong>It wasn't called .git yet.</strong> In that first version everything lived in <code>.dircache/</code>: the store in <code>.dircache/objects</code> and the file list in <code>.dircache/index</code>.`,
+  `<strong>April 11, 2005.</strong> Four days later, Linus renames it to <code>.git</code> with this message: <em>"Rename ".dircache" directory to ".git". I started out calling the tool "dircache". That's clearly moronic."</em>`,
+  `<strong>What's inside.</strong> All of Git lives there: <code>objects/</code> (the store), <code>index</code> (the list for the next commit) and <code>refs/</code> (branches and tags). If you delete it, your files stay on your disk, but you lose the whole history; and copying just <code>.git</code> somewhere else copies the entire repository.`,
+  `<strong>The legacy lives on.</strong> The index was called the <em>current directory cache</em>. That's why <code>git diff --cached</code> and <code>git rm --cached</code> exist today: "cached" means "in the index".`,
+];
+
+// Why the header has this shape. How Git reads it (type up to the space, size up to the \0) is its behavior;
+// the "what for" parts are reasoning, not something Linus wrote down.
+export const porQue = [
+  `<strong>Why the type comes first.</strong> All four object types (blob, tree, commit and tag) live in the same store. Without the type, the same text stored as a blob and as a commit would get the same hash, and Git wouldn't know how to read it. With the type inside, <code>blob 5\\0hola\\n</code> and <code>commit 5\\0hola\\n</code> get different hashes.`,
+  `<strong>Why the size is there.</strong> Before reading the content, Git already knows how many bytes to expect. If the object got cut short (a full disk, a half-finished copy), the size doesn't match and Git notices.`,
+  `<strong>Why separate and not glued together.</strong> Picture a file whose content is <code>123</code> (3 bytes) and a header with no separators: <code>blob3123</code>. Reading left to right, is the size 3, 31, 312 or 3123? There's no way to tell, because the content can start with digits too. With separators it becomes <code>blob 3\\0123</code> and there's no doubt.`,
+  `<strong>Why two different separators.</strong> Each one marks something different: the space splits <em>inside</em> the header (the type ends here) and the <code>\\0</code> says "the header ends here". Git reads the type up to the space and the size up to the <code>\\0</code>; everything after that is content.`,
+  `<strong>Why the content can contain <code>\\0</code> and nothing breaks.</strong> The type and the size never contain a null byte (only letters and digits), so the <em>first</em> <code>\\0</code> is always the end of the header. Any that come later (a binary file is full of them) are already content, and Git knows how many bytes to read thanks to the size.`,
+];
+
+export const formato = [
+  `<strong>April 2005.</strong> The README of Git's very first commit already described every object like this: <code>&lt;ascii tag without space&gt; + &lt;space&gt; + &lt;ascii decimal size&gt; + &lt;byte\\0&gt; + &lt;binary object data&gt;</code>.`,
+  `<strong>In plain words.</strong> Type + space + size in decimal + <code>\\0</code> + content. Exactly the formula in this article, and the one Git 2.56 still uses: the format hasn't changed in 20 years.`,
+  `<strong>What did change.</strong> Thirteen days later, on April 20, 2005, Linus changed <em>what</em> the hash is computed over. The first commit's README said the SHA-1 hash was always that of the <em>compressed</em> object; the new commit says <em>"Do SHA1 hash before compression"</em> and ships a program, <code>convert-cache</code>, to convert existing repositories, because every hash changed.`,
+  `<strong>Why (a deduction, Linus doesn't explain it in the commit).</strong> If the hash depends on the compressed bytes, the same content can get different hashes depending on the compression level or the zlib version. Hashing before compressing makes identity depend only on the content, and compression becomes a storage detail.`,
+];

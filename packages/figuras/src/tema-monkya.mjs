@@ -1,6 +1,6 @@
-// Paleta Mokya para las figuras: sustituye los grises neutros del kit por tintas cálidas (aceituna)
+// Paleta Monkya para las figuras: sustituye los grises neutros del kit por tintas cálidas (aceituna)
 // y el verde por el amarillo banana del logo. Se inserta tras el CSS del kit y gana por orden.
-export const TEMA_MOKYA = `
+export const TEMA_MONKYA = `
 .iso{
   --anatomy-page:#12100a;--anatomy-card:#1a170c;--anatomy-text:#b8b39a;--anatomy-strong:#f3eed8;--anatomy-muted:#8a8566;
   --anatomy-paper:#1a170c;--anatomy-face:#221f10;--anatomy-top:#242110;

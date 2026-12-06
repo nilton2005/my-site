@@ -15,8 +15,8 @@ import { portadaCompleta } from "../../lib/portadas.mjs";
 
 const require = createRequire(join(process.cwd(), "package.json"));
 const fuente = (archivo: string) => readFileSync(require.resolve(archivo));
-// Logo de Mokya incrustado: satori no lee archivos, solo URLs de datos.
-const LOGO = `data:image/png;base64,${readFileSync(join(process.cwd(), "public", "mokya-logo.png")).toString("base64")}`;
+// Logo de Monkya incrustado: satori no lee archivos, solo URLs de datos.
+const LOGO = `data:image/png;base64,${readFileSync(join(process.cwd(), "public", "monkya-logo.png")).toString("base64")}`;
 const TINTA = "#2a2612";
 const BANANA = "#f3ca47";
 const PAPEL = "#f3eed8";

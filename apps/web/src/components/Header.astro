@@ -18,7 +18,7 @@ const enlaces = [
 
 <header class="cabecera">
   <a class="marca" href={RUTAS[idioma].inicio} aria-label={t.marca}>
-    <img class="logo" src="/mokya-logo.png" alt="" width="34" height="32" decoding="async" /><span class="nombre" aria-hidden="true"><span class="prompt">~/</span>nilton-taco</span><span class="cursor" aria-hidden="true"></span>
+    <img class="logo" src="/monkya-logo.png" alt="" width="34" height="32" decoding="async" /><span class="nombre" aria-hidden="true"><span class="prompt">~/</span>nilton-taco</span><span class="cursor" aria-hidden="true"></span>
   </a>
   <nav aria-label={t.principal}>
     {enlaces.map((e) => <a href={e.href} aria-current={e.activo ? "page" : undefined}>{e.texto}</a>)}
@@ -31,8 +31,14 @@ const enlaces = [
     <a class="icono rss" href={RUTAS[idioma].rss} title={t.rss} aria-label={t.rss}>
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 19a1 1 0 1 1 0-2 1 1 0 0 1 0 2Zm-1-8a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
     </a>
-    <button class="icono" type="button" data-cambiar-tema aria-label={t.tema} title={t.temaCorto}>
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" /></svg>
+    <button class="icono tema-btn" type="button" data-cambiar-tema aria-label={t.tema} title={t.temaCorto}>
+      <svg class="ic-sol" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8" />
+        <path d="M12 2.8v2.3M12 18.9v2.3M4.2 12H6.5M17.5 12h2.3M6.5 6.5l1.6 1.6M15.9 15.9l1.6 1.6M17.5 6.5l-1.6 1.6M8.1 15.9l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+      </svg>
+      <svg class="ic-luna" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M20.2 14.6A7.8 7.8 0 0 1 9.4 3.8a8.2 8.2 0 1 0 10.8 10.8Z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
+      </svg>
     </button>
     <div class="idiomas" role="group" aria-label={t.idioma}>
       {
@@ -151,6 +157,23 @@ const enlaces = [
   }
   .icono {
     padding: 0 9px;
+  }
+  .tema-btn .ic-sol {
+    display: none;
+  }
+  :global(:root[data-theme="dark"]) .tema-btn .ic-sol {
+    display: block;
+  }
+  :global(:root[data-theme="dark"]) .tema-btn .ic-luna {
+    display: none;
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .tema-btn .ic-sol {
+      display: block;
+    }
+    :global(:root:not([data-theme="light"])) .tema-btn .ic-luna {
+      display: none;
+    }
   }
   .buscar {
     gap: 8px;

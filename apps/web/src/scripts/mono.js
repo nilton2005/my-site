@@ -44,7 +44,7 @@
   // Lo que pasa por detrás de la cabeza no se dibuja (se calcula en cada cuadro)
   const tapaCabeza = (x, y) => dentroCirculo(x, y, { x: 0, y: 0, r: 1.04 }) || orejas.some((o) => dentroCirculo(x, y, { ...o, r: o.r * 1.16 }));
 
-  // ======================= CABEZA (fiel al logo Mokya) =======================
+  // ======================= CABEZA (fiel al logo Monkya) =======================
   for (const radio of [1.0, 1.055]) {
     for (let i = 0; i < 260; i++) {
       const a = (i / 260) * TAU, x = Math.cos(a) * radio, y = Math.sin(a) * radio;

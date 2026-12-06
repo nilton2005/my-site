@@ -1,0 +1,648 @@
+---
+// Laboratorio «La huella» (artículo 1): un explorador con editor en vivo y una terminal simulada.
+// La terminal entiende un puñado de comandos (ls, cat, cp, mv, rm, echo > archivo, git hash-object, git add,
+// git cat-file) y los hashes son los de verdad: SHA-1 de «blob <bytes>\0» + contenido, en el navegador.
+// Unos retos guiados (con apuesta antes de ejecutar) llevan al lector por: huella, git add, copia, una letra,
+// renombrar, y uno libre. El comando sugerido se ve en gris en la línea de la terminal: Tab lo completa y Enter lo ejecuta.
+//   <LabTerminal />            ·            <LabTerminal idioma="en" />
+interface Props {
+  idioma?: "es" | "en";
+}
+const { idioma = "es" } = Astro.props;
+
+const T = {
+  es: {
+    titulo: "¿Qué decide la huella: el nombre o el contenido?",
+    explorador: "Explorador",
+    editor: "Editor",
+    terminal: "Terminal",
+    huellaViva: "Huella de {archivo} ahora",
+    cambiaron: "{n} de 40 caracteres cambiaron con tu último cambio",
+    sinCambios: "Escribe en el editor y mira cómo cambia",
+    bytes: "{n} bytes",
+    contenido: "contenido",
+    entrada: "Comando",
+    apuesta: "Antes de ejecutarlo, apuesta:",
+    acertaste: "Apostaste «{voto}» y acertaste.",
+    fallaste: "Apostaste «{voto}» y esta vez no.",
+    siguiente: "Siguiente reto",
+    otraVez: "Volver a empezar",
+    nuevoObjeto: "objeto nuevo: .git/objects/{carpeta}/{resto}",
+    yaEstaba: "ya estaba en .git/objects/{carpeta}/: no se guardó nada nuevo",
+    noDisponible: "{cmd}: este comando no está en el laboratorio. Escribe «ayuda».",
+    binario: "cat: {ruta}: es binario (comprimido con zlib). Prueba git cat-file -p {hash}",
+    ayuda: [
+      "Comandos del laboratorio:",
+      "  ls [-a] [carpeta]        lista archivos",
+      "  cat ARCHIVO              muestra un archivo",
+      "  echo \"texto\" > ARCHIVO   crea un archivo",
+      "  cp ORIGEN DESTINO        copia",
+      "  mv ORIGEN DESTINO        renombra",
+      "  rm ARCHIVO               borra",
+      "  git hash-object ARCHIVO  calcula la huella",
+      "  git add ARCHIVO          guarda en .git/objects",
+      "  git cat-file -p HASH     muestra un objeto",
+      "  clear                    limpia la terminal",
+      "Tab o →                    completa lo que se ve en gris",
+    ],
+    retos: [
+      {
+        texto: "Calcula la huella de hola.js.",
+        comandos: ["git hash-object hola.js"],
+        resultado: "Esa es la huella de hola.js: 40 caracteres hexadecimales (20 bytes). Git aún no guardó nada: hash-object solo calcula.",
+      },
+      {
+        texto: "Ahora guárdalo en Git y mira el explorador.",
+        comandos: ["git add hola.js", "ls .git/objects"],
+        resultado: "Apareció la carpeta {carpeta}/: son los 2 primeros caracteres de la huella. Dentro está el objeto, con los otros 38 como nombre. El nombre hola.js no aparece en ninguna parte.",
+      },
+      {
+        texto: "Haz una copia con otro nombre y guárdala también.",
+        comandos: ["cp hola.js copia.js", "git add copia.js"],
+        apuesta: { pregunta: "¿Aparecerá un objeto nuevo en .git/objects?", opciones: ["Sí, otro objeto", "No, el mismo"], correcta: 1 },
+        resultado: "No apareció nada nuevo: copia.js tiene el mismo contenido, así que la misma huella. Git guarda ese contenido una sola vez, aunque tengas dos archivos.",
+      },
+      {
+        texto: "Renombra la copia y calcula su huella.",
+        comandos: ["mv copia.js saludo.js", "git hash-object saludo.js"],
+        apuesta: { pregunta: "Al cambiarle el nombre, ¿cambia la huella?", opciones: ["Sí", "No"], correcta: 1 },
+        resultado: "La misma huella de siempre: el nombre no entra al hash. Git guarda el nombre en otro objeto, el tree.",
+      },
+      {
+        texto: "En el editor, abre hola.js y cambia la h de «hola» por una H. Luego calcula su huella.",
+        comandos: ["git hash-object hola.js"],
+        apuesta: { pregunta: "Por una sola letra, ¿cuántos de los 40 caracteres cambiarán?", opciones: ["Pocos", "Casi todos"], correcta: 1 },
+        resultado: "Con ese cambio, {dif} de los 40 caracteres son distintos. Es el efecto avalancha: mirando una huella no puedes adivinar la de un contenido parecido.",
+      },
+      {
+        texto: "Reto libre: consigue un archivo cuya huella empiece por 0. Escribe en el editor y mira la huella en vivo.",
+        comandos: ["echo \"prueba 1\" > prueba.txt", "git hash-object prueba.txt"],
+        resultado: "¡Lo lograste con «{archivo}»! No hay truco: más o menos 1 de cada 16 huellas empieza por 0, y la única forma de encontrarla es probar. Por eso nadie puede fabricar un contenido con la huella que quiera.",
+      },
+    ],
+    fin: "Terminaste los retos. La terminal y el editor siguen funcionando: prueba lo que quieras (escribe «ayuda»).",
+  },
+  en: {
+    titulo: "What decides the fingerprint: the name or the content?",
+    explorador: "Explorer",
+    editor: "Editor",
+    terminal: "Terminal",
+    huellaViva: "Fingerprint of {archivo} right now",
+    cambiaron: "{n} of 40 characters changed with your last edit",
+    sinCambios: "Type in the editor and watch it change",
+    bytes: "{n} bytes",
+    contenido: "content",
+    entrada: "Command",
+    apuesta: "Before you run it, place your bet:",
+    acertaste: "You bet “{voto}” and you were right.",
+    fallaste: "You bet “{voto}” and not this time.",
+    siguiente: "Next challenge",
+    otraVez: "Start over",
+    nuevoObjeto: "new object: .git/objects/{carpeta}/{resto}",
+    yaEstaba: "already in .git/objects/{carpeta}/: nothing new was stored",
+    noDisponible: "{cmd}: this command isn't in the lab. Type “help”.",
+    binario: "cat: {ruta}: it's binary (zlib-compressed). Try git cat-file -p {hash}",
+    ayuda: [
+      "Lab commands:",
+      "  ls [-a] [folder]         list files",
+      "  cat FILE                 show a file",
+      "  echo \"text\" > FILE       create a file",
+      "  cp SOURCE DEST           copy",
+      "  mv SOURCE DEST           rename",
+      "  rm FILE                  delete",
+      "  git hash-object FILE     compute the fingerprint",
+      "  git add FILE             store in .git/objects",
+      "  git cat-file -p HASH     show an object",
+      "  clear                    clear the terminal",
+      "Tab or →                   completes what you see in grey",
+    ],
+    retos: [
+      {
+        texto: "Compute the fingerprint of hola.js.",
+        comandos: ["git hash-object hola.js"],
+        resultado: "That's hola.js's fingerprint: 40 hexadecimal characters (20 bytes). Git hasn't stored anything yet: hash-object only computes.",
+      },
+      {
+        texto: "Now store it in Git and watch the explorer.",
+        comandos: ["git add hola.js", "ls .git/objects"],
+        resultado: "The {carpeta}/ folder appeared: it's the first 2 characters of the fingerprint. Inside is the object, named with the other 38. The name hola.js doesn't appear anywhere.",
+      },
+      {
+        texto: "Make a copy under another name and store it too.",
+        comandos: ["cp hola.js copia.js", "git add copia.js"],
+        apuesta: { pregunta: "Will a new object appear in .git/objects?", opciones: ["Yes, another object", "No, the same one"], correcta: 1 },
+        resultado: "Nothing new appeared: copia.js has the same content, so the same fingerprint. Git stores that content only once, even though you have two files.",
+      },
+      {
+        texto: "Rename the copy and compute its fingerprint.",
+        comandos: ["mv copia.js saludo.js", "git hash-object saludo.js"],
+        apuesta: { pregunta: "When you rename it, does the fingerprint change?", opciones: ["Yes", "No"], correcta: 1 },
+        resultado: "The same fingerprint as always: the name doesn't go into the hash. Git stores the name in another object, the tree.",
+      },
+      {
+        texto: "In the editor, open hola.js and change the h in “hola” to an H. Then compute its fingerprint.",
+        comandos: ["git hash-object hola.js"],
+        apuesta: { pregunta: "For a single letter, how many of the 40 characters will change?", opciones: ["A few", "Almost all"], correcta: 1 },
+        resultado: "With that change, {dif} of the 40 characters are different. That's the avalanche effect: looking at one fingerprint, you can't guess the one for similar content.",
+      },
+      {
+        texto: "Free challenge: get a file whose fingerprint starts with 0. Type in the editor and watch the live fingerprint.",
+        comandos: ["echo \"test 1\" > test.txt", "git hash-object test.txt"],
+        resultado: "You did it with “{archivo}”! There's no trick: roughly 1 in 16 fingerprints starts with 0, and the only way to find one is to try. That's why nobody can craft content with the fingerprint they want.",
+      },
+    ],
+    fin: "You finished the challenges. The terminal and the editor keep working: try whatever you like (type “help”).",
+  },
+}[idioma];
+
+const uid = `lab-terminal-${idioma}`;
+---
+
+<figure class="lab" data-lab-terminal data-lab-huella data-idioma={idioma} data-t={JSON.stringify(T)} data-pagefind-ignore="all">
+  <div class="cabecera-ensayo">
+    <p class="titulo">{T.titulo}</p>
+    <button type="button" class="tecla reiniciar" data-otra-vez>{T.otraVez}</button>
+  </div>
+
+  <section class="reto" data-reto aria-live="polite">
+    <p class="reto-texto" data-reto-texto></p>
+    <div class="apuesta" data-apuesta hidden>
+      <span class="apuesta-etiqueta" data-apuesta-pregunta></span>
+      <div class="apuesta-opciones" data-apuesta-opciones></div>
+    </div>
+    <p class="reto-resultado" data-reto-resultado hidden></p>
+    <button type="button" class="tecla tecla-accion" data-siguiente hidden>{T.siguiente}</button>
+  </section>
+
+  <div class="mesa mesa-escena">
+    <div class="columna">
+      <div class="panel">
+        <p class="panel-titulo">{T.explorador}</p>
+        <ul class="arbol" data-arbol></ul>
+      </div>
+      <div class="panel">
+        <label class="oculto" for={`${uid}-editor`}>{T.editor}</label>
+        <!-- como un editor de código: barra con el archivo abierto, números de línea y el texto -->
+        <div class="editor-codigo">
+          <div class="editor-barra">
+            <span class="editor-archivo" data-editor-nombre>hola.js</span>
+            <span class="editor-lenguaje" data-editor-lenguaje>JavaScript</span>
+          </div>
+          <div class="editor-cuerpo">
+            <div class="numeros" data-numeros aria-hidden="true">1</div>
+            <textarea id={`${uid}-editor`} class="editor" data-editor rows="4" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+          </div>
+        </div>
+        <div class="viva">
+          <p class="viva-titulo"><span data-viva-titulo></span> · <span data-viva-bytes></span></p>
+          <p class="viva-cabecera" data-viva-cabecera></p>
+          <code class="viva-hash" data-viva-hash></code>
+          <p class="viva-nota" data-viva-nota>{T.sinCambios}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel terminal">
+      <p class="panel-titulo">{T.terminal}</p>
+      <!-- una sola pantalla: lo que ya pasó arriba y, al final, la línea donde se escribe -->
+      <div class="pantalla" data-pantalla>
+        <div class="salida" data-salida role="log" aria-live="polite"></div>
+        <form class="linea" data-form autocomplete="off">
+          <span class="prompt" aria-hidden="true"><span class="quien">nilton@monkya</span> <span class="donde">~/mi-api</span> $</span>
+          <label class="oculto" for={`${uid}-cmd`}>{T.entrada}</label>
+          <span class="campo">
+            <!-- la sugerencia tenue: lo ya escrito (invisible, solo ocupa su lugar) + lo que falta; Tab o → la completa -->
+            <span class="fantasma" aria-hidden="true"><span class="escrito" data-escrito></span><span data-resto></span></span>
+            <input id={`${uid}-cmd`} data-cmd spellcheck="false" autocapitalize="off" autocomplete="off" enterkeyhint="go" />
+          </span>
+        </form>
+      </div>
+    </div>
+  </div>
+</figure>
+
+<script>
+  import "../../scripts/lab-terminal.js";
+</script>
+
+<style>
+  .lab {
+    margin: 2.2em 0;
+    padding: clamp(16px, 4vw, 26px);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    container-type: inline-size;
+  }
+  @media (min-width: 1100px) {
+    .lab {
+      width: min(var(--wide, 960px), 100vw - 2 * var(--gutter));
+      margin-inline-start: 50%;
+      transform: translateX(-50%);
+    }
+  }
+  /* Con el índice fijo a la derecha (≥1280 px), el laboratorio no debe pasar por debajo de él: crece solo hacia la
+     izquierda, donde hay espacio libre, y por la derecha sobresale a lo más 32 px del texto (el índice empieza a 56). */
+  @media (min-width: 1280px) {
+    .lab {
+      --ancho-lab: min(var(--wide, 960px), 50vw + var(--measure) / 2 + 32px - var(--gutter));
+      width: var(--ancho-lab);
+      margin-inline-start: calc(100% + 32px - var(--ancho-lab));
+      transform: none;
+    }
+  }
+  .lab p {
+    margin: 0;
+  }
+  .oculto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cabecera-ensayo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  /* el título ocupa la cabecera; el botón queda a la derecha */
+  .cabecera-ensayo .titulo {
+    flex: 1 1 18ch;
+    margin: 0;
+  }
+  .reiniciar {
+    min-block-size: 30px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .rotulo {
+    color: var(--accent);
+    font: 600 12px/1.5 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .lab .titulo {
+    margin-top: 2px;
+    color: var(--strong);
+    font-family: var(--font-serif);
+    font-size: 1.4rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .lab .pista {
+    margin-top: 6px;
+    font-size: 15.5px;
+    line-height: 1.5;
+  }
+
+  /* reto actual */
+  .reto {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--page) 55%, var(--surface));
+  }
+  .reto-texto {
+    color: var(--strong);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+  .reto-resultado {
+    color: var(--strong);
+    font-size: 15.5px;
+    line-height: 1.55;
+  }
+  .reto-resultado :global(strong) {
+    color: var(--accent);
+  }
+  .reto [hidden] {
+    display: none;
+  }
+  .reto .tecla-accion {
+    justify-self: start;
+  }
+  .apuesta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .apuesta-etiqueta {
+    color: var(--text);
+    font-size: 14.5px;
+  }
+  .apuesta-opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .apuesta-opciones :global(button) {
+    min-block-size: 34px;
+    font-family: var(--font-sans);
+  }
+
+  /* explorador + editor | terminal */
+  .mesa {
+    display: grid;
+    gap: 12px;
+  }
+  @container (min-width: 760px) {
+    .mesa {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      align-items: stretch;
+    }
+  }
+  .columna {
+    display: grid;
+    gap: 12px;
+    align-content: start;
+  }
+  .panel {
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--code-bg);
+  }
+  .panel-titulo {
+    margin-bottom: 6px !important;
+    color: var(--muted);
+    font: 600 11px/1.4 var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .arbol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: 500 14px/1.5 var(--font-mono);
+  }
+  .arbol :global(li) {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding-left: calc(var(--nivel, 0) * 16px);
+    border-radius: 6px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .arbol :global(button) {
+    all: unset;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 4px;
+  }
+  .arbol :global(button:hover) {
+    color: var(--strong);
+    text-decoration: underline;
+  }
+  .arbol :global(button:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .arbol :global(.carpeta) {
+    color: var(--muted);
+  }
+  .arbol :global(.activo) {
+    color: var(--strong);
+    font-weight: 700;
+  }
+  .arbol :global(.objeto) {
+    color: var(--strong);
+  }
+  .arbol :global(.marca) {
+    margin-left: 4px;
+    padding: 0 6px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--strong);
+    font-size: 11px;
+  }
+  .arbol :global(.nuevo) {
+    animation: brillo 1.6s ease-out;
+  }
+  @keyframes brillo {
+    from {
+      background: color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+    to {
+      background: transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .arbol :global(.nuevo) {
+      animation: none;
+      outline: 1px solid var(--accent);
+    }
+  }
+
+  .editor-codigo {
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .editor-codigo:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .editor-barra {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+    background: var(--code-bg);
+    font: 500 12px/1.4 var(--font-mono);
+  }
+  /* la pestaña del archivo abierto, con su raya debajo como en un editor */
+  .editor-archivo {
+    padding-bottom: 2px;
+    border-bottom: 2px solid var(--accent);
+    color: var(--strong);
+    font-weight: 600;
+  }
+  .editor-lenguaje {
+    color: var(--muted);
+  }
+  .editor-cuerpo {
+    display: flex;
+    --alto-linea: 1.6em;
+    font: 500 15px / var(--alto-linea) var(--font-mono);
+  }
+  .numeros {
+    flex: none;
+    min-width: 2.6ch;
+    padding: 8px 8px 8px 10px;
+    overflow: hidden;
+    border-right: 1px solid var(--line);
+    color: var(--muted);
+    text-align: right;
+    white-space: pre;
+    user-select: none;
+    opacity: 0.75;
+  }
+  .editor {
+    flex: 1;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: calc(4 * var(--alto-linea) + 16px);
+    margin: 0;
+    padding: 8px 10px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--strong);
+    caret-color: var(--accent);
+    font: inherit;
+    white-space: pre;
+    overflow-x: auto;
+    resize: vertical;
+  }
+  .viva {
+    display: grid;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .viva-titulo,
+  .viva-nota {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .viva-cabecera {
+    font: 500 13px/1.6 var(--font-mono);
+    color: var(--muted);
+  }
+  .viva-cabecera :global(.parte) {
+    font-size: 12px;
+  }
+  .viva-hash {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--strong);
+    font: 600 13.5px/1.5 var(--font-mono);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  .viva-hash :global(.dif) {
+    border-radius: 2px;
+    background: var(--accent-soft);
+    box-shadow: inset 0 -1.5px 0 var(--accent);
+  }
+  .viva-hash :global(.cero) {
+    background: color-mix(in srgb, #2da44e 30%, transparent);
+  }
+
+  /* terminal: siempre oscura, como una terminal de verdad */
+  .terminal {
+    display: flex;
+    flex-direction: column;
+    background: #0c0b07;
+    border-color: #2f2b17;
+    color: #e9e4cc;
+  }
+  .terminal .panel-titulo {
+    color: #8a8566;
+  }
+  .pantalla {
+    flex: 1;
+    min-height: 240px;
+    max-height: 400px;
+    overflow-y: auto;
+    font: 500 13.5px/1.55 var(--font-mono);
+    cursor: text;
+  }
+  .salida {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .salida :global(.cmd) {
+    color: #f3eed8;
+  }
+  .salida :global(.cmd .p) {
+    color: #f3ca47;
+  }
+  .salida :global(.cmd .p .donde),
+  .prompt .donde {
+    color: #9fc48a;
+  }
+  .salida :global(.err) {
+    color: #ff8b7a;
+  }
+  .salida :global(.nota) {
+    color: #8a8566;
+    font-style: italic;
+  }
+  .salida :global(.hash) {
+    color: #f3ca47;
+  }
+  /* la línea de escribir es una línea más de la pantalla: sin caja, sin botón; el cursor parpadea ahí */
+  .linea {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6ch;
+  }
+  .prompt {
+    flex: none;
+    color: #f3ca47;
+    white-space: nowrap;
+  }
+  .campo {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+  .fantasma {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    color: #8a8566;
+    white-space: pre;
+    pointer-events: none;
+  }
+  .fantasma .escrito {
+    visibility: hidden;
+  }
+  .linea input {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: #f3eed8;
+    caret-color: #f3ca47;
+    font: inherit;
+  }
+  .pantalla:has(input:focus-visible) {
+    box-shadow: inset 0 0 0 1px #413c20;
+    border-radius: 4px;
+  }
+  @container (max-width: 420px) {
+    .prompt .quien {
+      display: none;
+    }
+  }
+</style>

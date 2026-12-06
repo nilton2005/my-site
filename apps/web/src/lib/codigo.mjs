@@ -5,6 +5,8 @@
 //   ```js title="hola.js"      → la cabecera muestra «hola.js»
 //   ```bash lineas             → numera las líneas
 //   // [!code highlight]       → resalta esa línea (y [!code ++] / [!code --] para diffs)
+//   ```js title="x.mjs" plegable    → muestra solo las 7 primeras líneas y un botón para desplegar el resto
+//   ```js plegable=10             → igual, con 10 líneas visibles (la copia siempre lleva el código entero)
 
 const ETIQUETAS = {
   bash: "terminal",
@@ -52,7 +54,27 @@ export function transformerMarco() {
         el("span", { class: titulo ? "codigo-titulo es-archivo" : "codigo-titulo" }, [text(etiqueta)]),
         el("button", { type: "button", class: "codigo-copiar", "data-copiar": "", "aria-label": "Copiar el código" }, [text("Copiar")]),
       ]);
-      root.children[index] = el("figure", { class: "codigo", "data-terminal": terminal ? "" : undefined }, [cabecera, pre]);
+      // Código largo plegado: se ve el comienzo y un botón despliega el resto (el texto completo siempre está en el HTML).
+      const plegable = /(^|\s)plegable(=(\d+))?(\s|$)/.exec(meta);
+      const visibles = plegable ? Number(plegable[3] ?? 7) : 0;
+      const codigo = pre.children.find((n) => n.type === "element" && n.tagName === "code");
+      const total = codigo ? codigo.children.filter((n) => n.type === "element" && n.tagName === "span").length : 0;
+      const plegar = visibles > 0 && total > visibles + 1;
+      const hijos = [cabecera, pre];
+      if (plegar) {
+        hijos.push(
+          el("div", { class: "codigo-pie", "data-pagefind-ignore": "" }, [
+            el("button", { type: "button", class: "codigo-plegar", "data-plegar": "", "data-resto": String(total - visibles), "aria-expanded": "false" }, [
+              text(`Mostrar el resto del código (${total - visibles} líneas)`),
+            ]),
+          ]),
+        );
+      }
+      root.children[index] = el(
+        "figure",
+        { class: "codigo", "data-terminal": terminal ? "" : undefined, "data-plegable": plegar ? "" : undefined, style: plegar ? `--visibles: ${visibles}` : undefined },
+        hijos,
+      );
     },
   };
 }

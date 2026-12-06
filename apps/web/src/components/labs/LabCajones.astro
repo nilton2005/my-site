@@ -9,7 +9,6 @@ const { idioma = "es" } = Astro.props;
 
 const T = {
   es: {
-    rotulo: "Ensayo 02 · Los 256 cajones",
     titulo: "¿En qué cajón caerá?",
     pista: "Git elige la carpeta mirando solo los dos primeros caracteres del hash. Hazlo tú en dos pasos.",
     listo: "Listo",
@@ -37,7 +36,6 @@ const T = {
     ],
   },
   en: {
-    rotulo: "Lab 02 · The 256 drawers",
     titulo: "Which drawer will it fall into?",
     pista: "Git picks the folder by looking only at the first two characters of the hash. Do it yourself in two steps.",
     listo: "Ready",
@@ -73,10 +71,9 @@ const uid = `lab-cajones-${idioma}`;
 
 <figure class="lab" data-lab-cajones data-t={JSON.stringify(T)} data-pagefind-ignore="all">
   <div class="cabecera-ensayo">
-    <p class="rotulo">{T.rotulo}</p>
+    <p class="titulo">{T.titulo}</p>
     <span class="paso-indicador" data-paso-indicador>{T.listo}</span>
   </div>
-  <p class="titulo">{T.titulo}</p>
   <p class="pista">{T.pista}</p>
 
   <div class="entrada">
@@ -158,6 +155,11 @@ const uid = `lab-cajones-${idioma}`;
     padding-bottom: 12px;
     margin-bottom: 14px;
     border-bottom: 1px solid var(--line);
+  }
+  /* el título ocupa la cabecera; el botón queda a la derecha */
+  .cabecera-ensayo .titulo {
+    flex: 1 1 18ch;
+    margin: 0;
   }
   .paso-indicador {
     color: var(--muted);

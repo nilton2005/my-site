@@ -1,0 +1,87 @@
+---
+// Saberes previos al inicio de un artículo, plegados para que quien ya los sabe siga de largo:
+//   <SaberesPrevios titulo="Antes de empezar: bits y bytes" minutos={3}>…markdown…</SaberesPrevios>
+interface Props {
+  titulo: string;
+  minutos?: number;
+  idioma?: "es" | "en";
+}
+const { titulo, minutos, idioma = "es" } = Astro.props;
+const t = {
+  es: { rotulo: "Saberes previos", lectura: (n: number) => `${n} min`, salta: "Si ya lo sabes, sáltalo." },
+  en: { rotulo: "Before you start", lectura: (n: number) => `${n} min`, salta: "If you already know this, skip it." },
+}[idioma];
+---
+
+<details class="previos">
+  <summary>
+    <span class="rotulo">{t.rotulo}{minutos ? ` · ${t.lectura(minutos)}` : null}</span>
+    <span class="titulo">{titulo}</span>
+    <span class="salta">{t.salta}</span>
+  </summary>
+  <div class="cuerpo">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .previos {
+    margin: 1.8em 0;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
+  }
+  summary {
+    display: grid;
+    gap: 2px;
+    padding: 14px 18px 14px 44px;
+    position: relative;
+    cursor: pointer;
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::before {
+    content: "";
+    position: absolute;
+    left: 18px;
+    top: 20px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid var(--accent);
+    border-bottom: 2px solid var(--accent);
+    transform: rotate(-45deg);
+    transition: transform 0.2s;
+  }
+  .previos[open] summary::before {
+    transform: rotate(45deg);
+  }
+  summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .rotulo {
+    color: var(--accent);
+  }
+  .titulo {
+    color: var(--strong);
+    font-weight: 700;
+    font-size: 1.05em;
+  }
+  .salta {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .cuerpo {
+    padding: 0 18px 8px;
+    border-top: 1px solid var(--line);
+  }
+  .cuerpo :global(h4) {
+    margin: 1.2em 0 0.3em;
+  }
+  .cuerpo :global(table) {
+    margin: 0.8em 0;
+  }
+</style>

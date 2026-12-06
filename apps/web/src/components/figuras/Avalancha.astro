@@ -1,0 +1,185 @@
+---
+// Figura mínima del efecto avalancha: un solo control (la línea de hola.js) y dos huellas, la original y la de lo que
+// escribiste. Los caracteres que cambiaron se iluminan y se cuentan. El SHA-1 se calcula de verdad en el navegador
+// (crypto.subtle) con la cabecera de Git: «blob <bytes>\0» + contenido + salto de línea.
+//
+//   <Avalancha />
+import { idiomaDe } from "../../i18n";
+
+const T = {
+  es: {
+    etiqueta: "hola.js",
+    original: "original",
+    ahora: "ahora",
+    cuenta: "{n} de 40 caracteres cambiaron",
+    igual: "Es la huella original: cambia una sola letra",
+    pista: "Prueba: la h por una H, o borra el punto y coma.",
+    campo: "Contenido de hola.js",
+  },
+  en: {
+    etiqueta: "hola.js",
+    original: "original",
+    ahora: "now",
+    cuenta: "{n} of 40 characters changed",
+    igual: "This is the original fingerprint: change a single letter",
+    pista: "Try: the h to an H, or delete the semicolon.",
+    campo: "Contents of hola.js",
+  },
+}[idiomaDe(Astro.currentLocale)];
+
+const LINEA = 'console.log("hola");';
+const ORIGINAL = "8472c73b5ad6a5727750f015fbff152a72ecea74";
+const caracteres = (hash: string) => [...hash].map((c) => `<span>${c}</span>`).join("");
+---
+
+<figure class="avalancha" data-avalancha data-original={ORIGINAL} data-t={JSON.stringify(T)} data-pagefind-ignore="all">
+  <label class="linea">
+    <span class="archivo">{T.etiqueta}</span>
+    <input type="text" value={LINEA} spellcheck="false" autocomplete="off" aria-label={T.campo} data-entrada />
+  </label>
+  <div class="huellas">
+    <span class="nombre">{T.original}</span>
+    <span class="hash" set:html={caracteres(ORIGINAL)} />
+    <span class="nombre">{T.ahora}</span>
+    <span class="hash ahora" data-ahora set:html={caracteres(ORIGINAL)} />
+  </div>
+  <figcaption>
+    <span class="cuenta" aria-live="polite" data-cuenta>{T.igual}</span>
+    <span class="pista">{T.pista}</span>
+  </figcaption>
+</figure>
+
+<style>
+  .avalancha {
+    margin: 1.8em 0 2em;
+    padding: 18px 20px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .linea {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .archivo {
+    flex: none;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 600 12.5px / 1.4 var(--font-mono);
+  }
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 9px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--page);
+    color: var(--strong);
+    font: 500 15px / 1.4 var(--font-mono);
+  }
+  input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .huellas {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+  }
+  .nombre {
+    color: var(--muted);
+    font: 500 11.5px / 1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .hash {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 1px;
+    color: var(--muted);
+    font: 500 clamp(12px, 2.1vw, 15.5px) / 1.6 var(--font-mono);
+  }
+  .hash :global(span) {
+    padding: 0 1px;
+    border-radius: 3px;
+    transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+  }
+  .hash.ahora {
+    color: var(--strong);
+  }
+  .hash.ahora :global(span.cambio) {
+    background: var(--brand);
+    color: var(--brand-ink);
+  }
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 16px;
+    margin-top: 14px;
+    font-size: 14px;
+  }
+  .cuenta {
+    color: var(--strong);
+    font-weight: 600;
+  }
+  .pista {
+    color: var(--muted);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hash.ahora :global(span.cambio) {
+      animation: destello 0.35s var(--ease);
+    }
+  }
+  @keyframes destello {
+    from {
+      scale: 1.35;
+    }
+  }
+</style>
+
+<script>
+  // El hash de Git de una línea de texto (más su salto de línea), calculado con SHA-1 en el navegador.
+  async function huella(linea: string): Promise<string> {
+    const contenido = new TextEncoder().encode(`${linea}\n`);
+    const cabecera = new TextEncoder().encode(`blob ${contenido.length}\0`);
+    const datos = new Uint8Array(cabecera.length + contenido.length);
+    datos.set(cabecera);
+    datos.set(contenido, cabecera.length);
+    const digest = await crypto.subtle.digest("SHA-1", datos);
+    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+
+  for (const fig of document.querySelectorAll<HTMLElement>("[data-avalancha]")) {
+    const original = fig.dataset.original!;
+    const t = JSON.parse(fig.dataset.t!);
+    const entrada = fig.querySelector<HTMLInputElement>("[data-entrada]")!;
+    const ahora = fig.querySelector<HTMLElement>("[data-ahora]")!;
+    const cuenta = fig.querySelector<HTMLElement>("[data-cuenta]")!;
+    let turno = 0;
+
+    entrada.addEventListener("input", async () => {
+      const mio = ++turno;
+      const hash = await huella(entrada.value);
+      if (mio !== turno) return; // llegó una tecla más nueva mientras se calculaba
+      let distintos = 0;
+      ahora.replaceChildren(
+        ...[...hash].map((c, i) => {
+          const span = document.createElement("span");
+          span.textContent = c;
+          if (c !== original[i]) {
+            span.className = "cambio";
+            distintos++;
+          }
+          return span;
+        }),
+      );
+      cuenta.textContent = distintos === 0 ? t.igual : t.cuenta.replace("{n}", String(distintos));
+    });
+  }
+</script>

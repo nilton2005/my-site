@@ -1,0 +1,960 @@
+---
+// Monkya, el personaje del diario, de cuerpo entero, pone voz a lo personal del artículo (mis errores, mi opinión, mi
+// experiencia o lo que recomiendo). Anatomía continua e ilustrada (sin figuras geométricas pegadas):
+//
+//   error       → se ríe de sí mismo a carcajadas, abrazándose la panza
+//   opinion     → piensa con índice en la barbilla, mirada curiosa y «?» dibujado a mano
+//   experiencia → mirada serena y cálida, manos reposando sobre las rodillas
+//   consejo     → guiña un ojo y apunta hacia arriba con el índice, junto a un «!» dorado
+//   duda        → la duda que tuve (en primera persona, lo que pensé antes de entenderlo): ojos abiertos, boca en «o» y se rasca la cabeza
+//
+// Si lo tocas (clic, toque o Enter) le dan cosquillas: se agarra la panza, se ríe y se sacude.
+// Con el puntero cerca, las pupilas siguen suavemente el movimiento.
+import { idiomaDe } from "../i18n";
+
+type Tipo = "error" | "opinion" | "experiencia" | "consejo" | "duda";
+interface Props {
+  tipo?: Tipo;
+  titulo?: string;
+}
+
+const TEXTOS = {
+  es: {
+    error: "Me equivoqué",
+    opinion: "Mi opinión",
+    experiencia: "Mi experiencia",
+    consejo: "Te recomiendo",
+    duda: "La duda que tuve",
+    dice: "Monkya dice…",
+    tocar: "Hacerle cosquillas a Monkya",
+    risa: "¡ja, ja!",
+  },
+  en: {
+    error: "I got it wrong",
+    opinion: "My take",
+    experiencia: "From experience",
+    consejo: "My advice",
+    duda: "What I wondered",
+    dice: "Monkya says…",
+    tocar: "Tickle Monkya",
+    risa: "ha ha!",
+  },
+} as const;
+
+const { tipo = "opinion", titulo } = Astro.props;
+const t = TEXTOS[idiomaDe(Astro.currentLocale)];
+
+// ── Ojos y expresiones faciales (coordenadas del dibujo completo: 174 × 214, eje de cabeza en x = 80) ──
+const ojo = (cx: number) => `
+  <g class="ojo">
+    <path class="pliegue-piel" d="M${cx - 8} 53.2Q${cx} 46.8 ${cx + 8} 53.2"/>
+    <ellipse class="ojo-fondo" cx="${cx}" cy="56.5" rx="6.4" ry="7.2"/>
+    <g class="pupila">
+      <ellipse class="iris" cx="${cx}" cy="57" rx="4.5" ry="5"/>
+      <ellipse class="iris-luz" cx="${cx}" cy="58.2" rx="2.9" ry="3"/>
+      <circle class="iris" cx="${cx}" cy="56.7" r="2.2"/>
+      <circle class="brillo" cx="${cx + 1.8}" cy="54.2" r="1.75"/>
+      <circle class="brillo-sec" cx="${cx - 1.5}" cy="59.2" r="0.85"/>
+    </g>
+  </g>`;
+
+const ojoSereno = (cx: number) => `
+  <g class="ojo">
+    <path class="pliegue-piel" d="M${cx - 8} 53.6Q${cx} 48 ${cx + 8} 53.6"/>
+    <path class="ojo-fondo" d="M${cx - 6.5} 56.8C${cx - 6.2} 50.2 ${cx + 6.2} 50.2 ${cx + 6.5} 56.8 ${cx + 5.8} 62.2 ${cx - 5.8} 62.2 ${cx - 6.5} 56.8Z"/>
+    <g class="pupila">
+      <ellipse class="iris" cx="${cx}" cy="56.6" rx="4.3" ry="4.5"/>
+      <ellipse class="iris-luz" cx="${cx}" cy="57.8" rx="2.7" ry="2.6"/>
+      <circle class="iris" cx="${cx}" cy="56.4" r="2.1"/>
+      <circle class="brillo" cx="${cx + 1.7}" cy="54.2" r="1.65"/>
+      <circle class="brillo-sec" cx="${cx - 1.4}" cy="58.6" r="0.8"/>
+    </g>
+    <path class="pliegue-piel fino" d="M${cx - 5.2} 62.2Q${cx} 60.4 ${cx + 5.2} 62.2"/>
+  </g>`;
+
+const RISA = `
+  <path class="ceja" d="M55 43.5Q63.5 37.5 72 41.5"/>
+  <path class="ceja" d="M105 43.5Q96.5 37.5 88 41.5"/>
+  <path class="trazo-ojo" d="M57 57.5Q65.5 47.5 74 57"/>
+  <path class="trazo-ojo" d="M86 57Q94.5 47.5 103 57.5"/>
+  <path class="arruga-risa" d="M54.5 55 51.8 53.2M55 58.6 52 58.8M105.5 55 108.2 53.2M105 58.6 108 58.8"/>
+  <path class="pliegue-piel" d="M59 60.5Q65.5 57.8 72 60.2M88 60.2Q94.5 57.8 101 60.5"/>
+  <ellipse class="mejilla" cx="53.5" cy="70" rx="6.8" ry="4.4"/>
+  <ellipse class="mejilla" cx="106.5" cy="70" rx="6.8" ry="4.4"/>
+  <g transform="translate(51.5 59) rotate(24)">
+    <path class="lagrima" d="M0 0C-4 5.5-4.2 10.2 0 10.6 4.2 10.2 4 5.5 0 0Z"/>
+    <ellipse class="lagrima-luz" cx="-1" cy="6.8" rx="1.1" ry="1.8"/>
+  </g>
+  <g transform="translate(108.5 59) rotate(-24)">
+    <path class="lagrima" d="M0 0C-4 5.5-4.2 10.2 0 10.6 4.2 10.2 4 5.5 0 0Z"/>
+    <ellipse class="lagrima-luz" cx="-1" cy="6.8" rx="1.1" ry="1.8"/>
+  </g>
+  <path class="boca" d="M61 79.5Q80 76.5 99 79.5C97.5 94.5 89.5 100.5 80 100.5 70.5 100.5 62.5 94.5 61 79.5Z"/>
+  <path class="diente" d="M63.8 80.2Q80 78 96.2 80.2L94.8 84.8Q80 83.2 65.2 84.8Z"/>
+  <path class="lengua" d="M68.5 94.2Q80 86.2 91.5 94.2C88.5 98.6 84.5 100.2 80 100.2 75.5 100.2 71.5 98.6 68.5 94.2Z"/>
+  <path class="lengua-surco" d="M80 90.2V97.2"/>`;
+
+const CARAS: Record<Tipo, string> = {
+  error: RISA,
+  duda: `
+    ${ojo(65.5)}${ojo(94.5)}
+    <path class="ceja" d="M56 42Q64.5 35.5 72.5 40"/>
+    <path class="ceja" d="M87.5 40Q95.5 35.5 104 42"/>
+    <ellipse class="boca" cx="80" cy="88" rx="4.6" ry="5.6"/>
+    <ellipse class="lengua" cx="80" cy="91.6" rx="2.6" ry="1.6"/>`,
+  opinion: `
+    ${ojo(65.5)}${ojo(94.5)}
+    <path class="ceja" d="M56.5 46.2Q64.5 44.2 72.5 45.8"/>
+    <path class="ceja" d="M87.5 42.8Q95.5 35.8 104 40.2"/>
+    <path class="trazo-boca" d="M69.5 85.8Q78.5 82.6 89.5 85"/>
+    <path class="trazo-boca fino" d="M89.5 85Q92.2 85.4 93 83.5"/>`,
+  experiencia: `
+    ${ojoSereno(65.5)}${ojoSereno(94.5)}
+    <path class="ceja" d="M56.5 44.2Q64.5 40.8 72.5 43.5"/>
+    <path class="ceja" d="M87.5 43.5Q95.5 40.8 103.5 44.2"/>
+    <ellipse class="mejilla suave" cx="54" cy="70" rx="5.8" ry="3.6"/>
+    <ellipse class="mejilla suave" cx="106" cy="70" rx="5.8" ry="3.6"/>
+    <path class="trazo-boca" d="M66.5 84.2Q80 92.5 93.5 84.2"/>
+    <path class="pliegue-piel" d="M65 82.8Q66 84.8 67.8 85.2M95 82.8Q94 84.8 92.2 85.2"/>`,
+  consejo: `
+    ${ojo(65.5)}
+    <path class="trazo-ojo" d="M86.5 57.2Q94.5 50.6 102.5 57"/>
+    <path class="trazo-boca fino" d="M101.5 56.2 105.2 54.2"/>
+    <path class="pliegue-piel fino" d="M88.5 60.2Q94.5 58.2 100.5 60.4"/>
+    <path class="ceja" d="M56 42.5Q64.5 37.5 72.5 41.5"/>
+    <path class="ceja" d="M87.5 46.2Q95.5 42.8 103.5 46.5"/>
+    <ellipse class="mejilla media" cx="54.5" cy="70" rx="5.8" ry="3.8"/>
+    <ellipse class="mejilla media" cx="105.5" cy="70" rx="5.8" ry="3.8"/>
+    <path class="boca" d="M65 82.5Q80 80.2 95 82.5C93.2 93.5 86.8 97.5 80 97.5 73.2 97.5 66.8 93.5 65 82.5Z"/>
+    <path class="diente" d="M67.5 83Q80 81.4 92.5 83L91.5 86.5Q80 85.4 68.5 86.5Z"/>
+    <path class="lengua" d="M72 93.2Q80 88.2 88 93.2C85.8 96.2 83 97.2 80 97.2 77 97.2 74.2 96.2 72 93.2Z"/>`,
+};
+
+// ── Brazos y manos simias articuladas (con pulgar y dedos reales, unidos al hombro sin costuras) ──
+const brazoRodillaIzq = `
+  <path class="pelo" d="M56 108C41 118 34 143 43 163 40.5 164.5 41.5 166.5 46.5 167.2 51 171.5 56 172.5 60 170.5 54.5 159 51 144 59 125Z"/>
+  <path class="linea-ext" d="M56 108C41 118 34 143 43 163 40.5 164.5 42 166.5 46.5 167"/>
+  <path class="linea-int" d="M57.5 129C52.5 143 54.5 156 59.5 166.5"/>
+  <path class="pelo-luz" d="M48 119C41 130 39.5 145 45 158"/>
+  <path class="mano" d="M47 166.5C46 172 49 177.5 53.5 178 55.5 178.2 57 176.5 57.5 175 59 177.2 62 177.5 63.2 175 64.8 176.5 67.2 175.8 67.5 173 67.8 169.8 64.5 166.5 60 165.5 63.2 165.2 65.5 163.5 64.8 161.5 64 159.5 60 160 56.5 162 53 163.5 49 164.5 47 166.5Z"/>
+  <path class="nudillos" d="M53.8 171.5Q54.5 175 56.5 176M59 170.5Q60 174 62 175.2M63.2 169.5Q64.2 172.5 65.8 173.5"/>`;
+
+const brazoRodillaDer = `
+  <path class="pelo" d="M104 108C119 118 126 143 117 163 119.5 164.5 118.5 166.5 113.5 167.2 109 171.5 104 172.5 100 170.5 105.5 159 109 144 101 125Z"/>
+  <path class="linea-ext" d="M104 108C119 118 126 143 117 163 119.5 164.5 118 166.5 113.5 167"/>
+  <path class="linea-int" d="M102.5 129C107.5 143 105.5 156 100.5 166.5"/>
+  <path class="mano" d="M113 166.5C114 172 111 177.5 106.5 178 104.5 178.2 103 176.5 102.5 175 101 177.2 98 177.5 96.8 175 95.2 176.5 92.8 175.8 92.5 173 92.2 169.8 95.5 166.5 100 165.5 96.8 165.2 94.5 163.5 95.2 161.5 96 159.5 100 160 103.5 162 107 163.5 111 164.5 113 166.5Z"/>
+  <path class="nudillos" d="M106.2 171.5Q105.5 175 103.5 176M101 170.5Q100 174 98 175.2M96.8 169.5Q95.8 172.5 94.2 173.5"/>`;
+
+const BRAZOS_RISA = `
+  <path class="pelo" d="M56 108C37 121 34 152 55 163L61 154C47.5 147 47.5 133 59 123Z"/>
+  <path class="linea-ext" d="M56 108C37 121 34 152 55 163"/>
+  <path class="linea-int" d="M57.5 126C48.5 134 49 147 60 153.5"/>
+  <path class="pelo-luz" d="M46 121C39.5 132 40 146 49 155"/>
+  <path class="mano" d="M55 161.5C57 157.5 61.5 154.2 65.5 153 68.2 152.2 70 153.5 69.5 155.5 69 157.2 66.5 157.8 64.5 158.2 69.5 158 74 159.5 74.2 162 74.4 163.8 72 164.8 69.5 164.8 72.2 165.6 73.5 167.4 72.5 169 71.5 170.6 68.5 170.8 66 170.2 67.5 171.5 67.2 173.2 65.2 173.8 61.5 174.8 55.5 171.5 54 166.5Z"/>
+  <path class="nudillos" d="M63.5 164.5 69.5 164.8M62.5 169.2 66.5 170.2"/>
+  <path class="pelo" d="M104 108C123 121 126 152 105 163L99 154C112.5 147 112.5 133 101 123Z"/>
+  <path class="linea-ext" d="M104 108C123 121 126 152 105 163"/>
+  <path class="linea-int" d="M102.5 126C111.5 134 111 147 100 153.5"/>
+  <path class="mano" d="M105 161.5C103 157.5 98.5 154.2 94.5 153 91.8 152.2 90 153.5 90.5 155.5 91 157.2 93.5 157.8 95.5 158.2 90.5 158 86 159.5 85.8 162 85.6 163.8 88 164.8 90.5 164.8 87.8 165.6 86.5 167.4 87.5 169 88.5 170.6 91.5 170.8 94 170.2 92.5 171.5 92.8 173.2 94.8 173.8 98.5 174.8 104.5 171.5 106 166.5Z"/>
+  <path class="nudillos" d="M96.5 164.5 90.5 164.8M97.5 169.2 93.5 170.2"/>`;
+
+const POSES: Record<Tipo, { delante: string; marca: string }> = {
+  duda: {
+    delante:
+      brazoRodillaIzq +
+      `
+      <path class="pelo" d="M104 108C122 108 136 96 138 76 139.5 60 133 46 124 38L117 44C124 52 128 62 127.5 74 127 90 117 100 100 116Z"/>
+      <path class="linea-ext" d="M104 108C122 108 136 96 138 76 139.5 60 133 46 124 38"/>
+      <path class="linea-int" d="M117 44C124 52 128 62 127.5 74 127 90 117 100 101 113"/>
+      <path class="pelo-luz" d="M133.5 86C136 76 136 64 131.5 53"/>
+      <path class="mano" d="M117 44C113 41 112.5 36 115.5 33.5 117 32 119.5 32.5 120.5 34 121.5 31.5 125 31 126.2 33.5 128.5 33 130.5 35.2 129.5 37.5 131 39.5 129.5 42.5 126.5 42.8 124.5 45.5 120 46.5 117 44Z"/>
+      <path class="nudillos" d="M120.5 34Q121 37 123 38.5M125.8 34Q126.5 37 128.3 38"/>`,
+    marca: `
+      <g class="marca-grupo" transform="translate(10 4)">
+        <path class="marca-gris-trazo" d="M4 6.5C4.5.5 15.5 0 16 7 16.4 11.8 10.2 13 10 17.5"/>
+        <circle class="marca-gris" cx="10" cy="23.5" r="2.3"/>
+      </g>
+      <path class="marca-gris-trazo" d="M134 27 138.5 23.5M137 33.5 142.5 32.5"/>`,
+  },
+  error: {
+    delante: BRAZOS_RISA,
+    marca: "",
+  },
+  opinion: {
+    delante:
+      brazoRodillaIzq +
+      `
+      <path class="pelo" d="M104 108C117 115 122 130 116.5 139.5 112 146.5 102 141.5 96.5 128.5 94 122.5 92.8 116.5 92.5 111.5L101.5 109.5C102.8 116.8 106 125 109.8 129.2 111.5 126.2 108.5 119.5 101 115.5Z"/>
+      <path class="linea-ext" d="M104 108C117 115 122 130 116.5 139.5 112.2 146 102.5 141.5 96.5 128.5 94.2 123 93 117 92.5 112"/>
+      <path class="linea-int" d="M101.5 110.5C103 117.5 106 125 109.8 129.2"/>
+      <path class="mano" d="M92.5 112.5C89.2 110.5 85.2 106.2 84.8 102.5 84.5 99.8 87.8 98.8 90.2 100.8L94.8 104.5C96.8 103 100 103.5 101 105.8 103.4 106.2 104.8 108 104 110.4 105 111.8 104.2 114 101.8 114.8 98.5 115.8 94.8 114.2 92.5 112.5Z"/>
+      <path class="nudillos" d="M95 105.2Q96.8 108 99.8 108.8M97.5 109.5Q99.5 111.5 102.2 112"/>`,
+    marca: `
+      <g class="marca-grupo" transform="translate(130 17)">
+        <circle class="marca-gris" cx="-4" cy="28" r="2.1" opacity="0.65"/>
+        <circle class="marca-gris" cx="1" cy="22" r="2.8" opacity="0.82"/>
+        <path class="marca-gris-trazo" d="M4 6.5C4.5.5 15.5 0 16 7 16.4 11.8 10.2 13 10 17.5"/>
+        <circle class="marca-gris" cx="10" cy="23.5" r="2.3"/>
+      </g>`,
+  },
+  experiencia: {
+    delante: brazoRodillaIzq + brazoRodillaDer,
+    marca: "",
+  },
+  consejo: {
+    delante:
+      brazoRodillaDer +
+      `
+      <path class="pelo" d="M60 106C43 110.5 28 104 27.5 90L16 90.5C16.5 111 33 123 53 123Z"/>
+      <path class="linea-ext" d="M47 122.5C31 121.5 16.5 110.5 16 90.5"/>
+      <path class="linea-int" d="M27.5 90C28 102.5 39.5 108 56.5 106"/>
+      <path class="pelo-luz" d="M21.5 106C19.2 100.5 19 95 20.2 90.8"/>
+      <path class="mano" d="M16.2 90.5C13.5 87.5 14 82.5 17.2 81L17 66.8C17 63.6 22 63.6 22.2 66.8L22.6 79.2C25 78.6 27.2 80.2 27.2 82.4 29.4 82.8 30.6 84.8 29.8 87 31.2 88.2 30.6 90.8 28.5 91.8 25.6 93.5 19.2 93.4 16.2 90.5Z"/>
+      <path class="mano-pulgar" d="M16.2 85.8C19.5 84.2 23.4 85 24 87.4 24.5 89.2 21.5 90.6 18.2 90"/>
+      <path class="nudillos" d="M22.6 82.2V86M26.5 84V87.8"/>`,
+    marca: `
+      <g class="marca-grupo" transform="translate(130 15)">
+        <path class="marca-oro-trazo" d="M9 2 8.2 18.5"/>
+        <circle class="marca-oro" cx="8" cy="25.5" r="2.5"/>
+        <path class="marca-oro-rayo" d="M18 7 22 4M19 15 23.5 14.5"/>
+      </g>`,
+  },
+};
+
+const pose = POSES[tipo];
+---
+
+<aside class:list={["mono-nota", tipo]} data-mono-nota>
+  <p class="rotulo cabecera"><span class="dice">{t.dice}</span> {titulo ?? t[tipo]}</p>
+  <div class="cuerpo">
+    <button class="mono" type="button" aria-label={t.tocar}>
+      <svg viewBox="0 0 174 214" aria-hidden="true" focusable="false">
+        <!-- Sombra suave de contacto sobre el papel -->
+        <ellipse class="sombra-suelo" cx="81" cy="199" rx="45" ry="6.5" />
+
+        <g class="figura">
+          <!-- 1. Cola prensil ahusada con raíz profunda bajo la cadera y punta enroscada -->
+          <g class="cola-grupo">
+            <path
+              class="pelo"
+              d="M99 172C123 178 148 167 150.5 148 152.5 133.5 143.5 124.5 134.5 126.5 128 128 126 135 130.8 138.8 133.2 140.6 136.2 139.2 135.8 136.8 135.5 135 138 133.5 139.8 136 142.2 139.5 138.8 145.8 131.8 145.2 122.2 144.4 120.5 131.5 128.5 124 138.5 115 159.5 124.5 158.5 148.5 157.5 172 133 188 99 184Z"
+            />
+            <path
+              class="pelo-sombra"
+              d="M130.8 138.8C133.2 140.6 136.2 139.2 135.8 136.8 135.5 135 138 133.5 139.8 136 142.2 139.5 138.8 145.8 131.8 145.2 127.5 144.8 125 141.5 125 137.5 126.8 138.5 129 139 130.8 138.8Z"
+            />
+            <path
+              class="linea-ext"
+              d="M107 174C128 178 148 167 150.5 148 152.5 133.5 143.5 124.5 134.5 126.5 128 128 126 135 130.8 138.8 133.2 140.6 136.2 139.2 135.8 136.8 135.5 135 138 133.5 139.8 136 142.2 139.5 138.8 145.8 131.8 145.2 122.2 144.4 120.5 131.5 128.5 124 138.5 115 159.5 124.5 158.5 148.5 157.5 172 134 188 106 184"
+            />
+            <path class="pelo-luz" d="M119 177C137 175 151.5 163 153.5 147 155 134 147 123 136 122.5" />
+          </g>
+
+          <!-- 2. Torso sentado, caderas y rodillas flexionadas en una sola silueta anatómica -->
+          <g class="torso-piernas">
+            <path
+              class="pelo con-linea"
+              d="M60 104C51 112 45.5 122 45.5 133 45.5 141 47 148 48.5 153 37.5 158 32.5 168.5 36.2 178.5Q33.2 180.2 37.2 182.2C40.5 188.5 48 191.5 57 191 64 190.5 71 189.5 80 189.5 89 189.5 96 190.5 103 191 112 191.5 119.5 188.5 122.8 182.2Q126.8 180.2 123.8 178.5C127.5 168.5 122.5 158 111.5 153 113 148 114.5 141 114.5 133 114.5 122 109 112 100 104Z"
+            />
+            <path class="pelo-sombra Fuerte" d="M58 105C66 115.5 94 115.5 102 105L100 104H60Z" />
+            <path class="pelo-luz suave" d="M48.5 155C41.5 162 39.5 173 44.5 183" />
+            <path class="pliegue-pierna" d="M48.5 153.5C53 160 56 169 55 180M111.5 153.5C107 160 104 169 105 180" />
+
+            <!-- Pelaje crema de la panza con mechoncitos superiores y volumen -->
+            <path
+              class="piel"
+              d="M80 123.5Q77.5 127.5 74.5 125C63 130.5 57.2 145.5 58.2 162 59.2 176 67.5 185.5 80 185.5 92.5 185.5 100.8 176 101.8 162 102.8 145.5 97 130.5 85.5 125Q82.5 127.5 80 123.5Z"
+            />
+            <path
+              class="piel-sombra"
+              d="M61 169C65 180 72 185.5 80 185.5 88 185.5 95 180 99 169 93 177 87 180.5 80 180.5 73 180.5 67 177 61 169Z"
+            />
+            <path class="pliegue-piel" d="M78.5 172.5Q80 174.2 81.5 172.5" />
+          </g>
+
+          <!-- 3. Pies prensiles cuadrumanos con hallux interior y pelaje del tobillo -->
+          <g class="pies">
+            <path
+              class="pie"
+              d="M46.5 188C41.5 189.2 39.5 193.5 42 196.2 44 198.2 47.5 198 49.5 197 51.2 198.8 55 199 57 197.2 59 199 63 198.8 64.8 196.8 66.5 194.8 65.8 192 63.5 190.8 66.8 192 71.2 192 73 189.8 74.5 188 73 185.2 69.5 185.2 65.5 185.2 62 186.8 58.5 186.8 54 186.8 49.5 187.2 46.5 188Z"
+            />
+            <path class="nudillos" d="M49.5 192.5Q49.2 195.2 49.6 196.8M56.8 192.2Q56.8 195.2 57 197" />
+            <path class="pelo" d="M45.5 185.5Q50.5 189.5 55 187.5 59.5 189.5 64 186.2L62 183.5H47Z" />
+            <path class="tobillo-linea" d="M46.5 187.2Q51 189.6 55 187.8 59 189.4 63.2 186.6" />
+
+            <path
+              class="pie"
+              d="M113.5 188C118.5 189.2 120.5 193.5 118 196.2 116 198.2 112.5 198 110.5 197 108.8 198.8 105 199 103 197.2 101 199 97 198.8 95.2 196.8 93.5 194.8 94.2 192 96.5 190.8 93.2 192 88.8 192 87 189.8 85.5 188 87 185.2 90.5 185.2 94.5 185.2 98 186.8 101.5 186.8 106 186.8 110.5 187.2 113.5 188Z"
+            />
+            <path class="nudillos" d="M110.5 192.5Q110.8 195.2 110.4 196.8M103.2 192.2Q103.2 195.2 103 197" />
+            <path class="pelo" d="M114.5 185.5Q109.5 189.5 105 187.5 100.5 189.5 96 186.2L98 183.5H113Z" />
+            <path class="tobillo-linea" d="M113.5 187.2Q109 189.6 105 187.8 101 189.4 96.8 186.6" />
+          </g>
+
+          <!-- 4. Cabeza orgánica con mechón en la coronilla, patillas esponjosas, orejas fundidas y hocico 3D -->
+          <g class="cabeza">
+            <g class="oreja izq">
+              <path class="pelo con-linea" d="M45 52C28 46.5 17 56 18.5 70 20 82 30.5 88 45 83Z" />
+              <path class="pelo-luz fino" d="M23 58C26 53 32 51.5 38 53" />
+              <path class="oreja-in" d="M38.5 58.5C29.5 55 23.5 61 24.5 69.5 25.5 76.5 32 80.5 39 77.5Z" />
+              <path class="oreja-pliegue" d="M35.5 62C30 61.5 27.5 66 29.5 71 31 74 34.5 75 37 73.5" />
+            </g>
+
+            <g class="oreja der">
+              <path class="pelo con-linea" d="M115 52C132 46.5 143 56 141.5 70 140 82 129.5 88 115 83Z" />
+              <path class="oreja-in" d="M121.5 58.5C130.5 55 136.5 61 135.5 69.5 134.5 76.5 128 80.5 121 77.5Z" />
+              <path class="oreja-pliegue" d="M124.5 62C130 61.5 132.5 66 130.5 71 129 74 125.5 75 123 73.5" />
+            </g>
+
+            <!-- Relleno continuo del cráneo que integra la base de las orejas -->
+            <path
+              class="pelo"
+              d="M68 23C67 15 72 10.5 76.5 16.5 78.5 9.5 86 9 87 17.5 91 13.5 96 16.5 93.5 23.5 109 27.5 120 40 120.5 56 120.8 61.5 123.2 65.8 126 69.2Q127.2 71 123 72.5 126.2 75.5 124.8 78.5C121.2 85.8 114.5 92.2 106 97 98 103.5 89.5 106.5 80 106.5 70.5 106.5 62 103.5 54 97 45.5 92.2 38.8 85.8 35.2 78.5Q33.8 75.5 37 72.5 32.8 71 34 69.2C36.8 65.8 39.2 61.5 39.5 56 40 40 51 27.5 68 23Z"
+            />
+            <path
+              class="linea-craneo"
+              d="M39.6 55C40.5 39.5 51.2 27.5 68 23 67 15 72 10.5 76.5 16.5 78.5 9.5 86 9 87 17.5 91 13.5 96 16.5 93.5 23.5 108.8 27.5 119.5 39.5 120.4 55M121.5 63.5C122.6 65.8 124.4 67.6 126 69.2Q127.2 71 123 72.5 126.2 75.5 124.8 78.5C121.2 85.8 114.5 92.2 106 97 98 103.5 89.5 106.5 80 106.5 70.5 106.5 62 103.5 54 97 45.5 92.2 38.8 85.8 35.2 78.5Q33.8 75.5 37 72.5 32.8 71 34 69.2C35.6 67.6 37.4 65.8 38.5 63.5"
+            />
+            <path class="pelo-sombra" d="M40.5 79C46 91 58 101 80 103.5 102 101 114 91 119.5 79 112 90 98 98.5 80 99.5 62 98.5 48 90 40.5 79Z" />
+            <path class="pelo-luz corona" d="M47 47C52 33 65 25.5 81 25 92 25 102 29 109 36.5" />
+            <path class="pelo-luz fino" d="M51 52C56 39 67 31.5 81 30.8" />
+
+            <!-- Máscara facial continua en M + pómulos + hocico redondeado con relieve -->
+            <path
+              class="piel"
+              d="M80 43.5C73 33 52.5 33.5 48.5 50.5 46.5 59 50 65.5 53.5 69 47.5 73.5 46.5 83.5 51.5 91.5 57 100 68 104.5 80 104.5 92 104.5 103 100 108.5 91.5 113.5 83.5 112.5 73.5 106.5 69 110 65.5 113.5 59 111.5 50.5 107.5 33.5 87 33 80 43.5Z"
+            />
+            <path
+              class="piel-sombra"
+              d="M80 43.5C73 33 52.5 33.5 48.5 50.5 53 37.5 72.5 37 80 46.5 87.5 37 107 37.5 111.5 50.5 107.5 33.5 87 33 80 43.5ZM51.5 89.5C57.5 99 68 104.5 80 104.5 92 104.5 102.5 99 108.5 89.5 101 97.5 91 100.8 80 100.8 69 100.8 59 97.5 51.5 89.5Z"
+            />
+            <path class="pliegue-hocico" d="M55 72.5Q80 65.5 105 72.5" />
+            <ellipse class="piel-luz" cx="80" cy="76.5" rx="18" ry="8.5" />
+
+            <!-- Fosas nasales oblicuas en coma y surco nasolabial -->
+            <ellipse class="nariz" cx="75.6" cy="71.8" rx="2.7" ry="1.65" transform="rotate(26 75.6 71.8)" />
+            <ellipse class="nariz" cx="84.4" cy="71.8" rx="2.7" ry="1.65" transform="rotate(-26 84.4 71.8)" />
+            <path class="pliegue-piel fino" d="M80 73.8V76.8" />
+
+            <g class="cara base" set:html={CARAS[tipo]} />
+            <g class="cara reaccion" set:html={RISA} />
+          </g>
+
+          <!-- 5. Brazos delanteros (cambian a abrazarse la panza cuando le hacen cosquillas) -->
+          <g class="brazos base" set:html={pose.delante} />
+          <g class="brazos reaccion" set:html={BRAZOS_RISA} />
+          <g class="marca-base" set:html={pose.marca} />
+        </g>
+      </svg>
+      <span class="jaja" aria-hidden="true">{t.risa}</span>
+    </button>
+    <div class="texto">
+      <slot />
+    </div>
+  </div>
+</aside>
+
+<style>
+  .mono-nota {
+    --tono: var(--accent);
+    --linea: #26190e;
+    --pelo: #8d5a2b;
+    --pelo-sombra: #6c411b;
+    --pelo-luz: #c1874c;
+    --piel: #f4d6a8;
+    --piel-sombra: #dfa96d;
+    --piel-luz: #fbe9ce;
+    --oreja-in: #eaa97e;
+    --oreja-sombra: #c98257;
+    --tinta: #26180c;
+    --iris-luz: #523117;
+    --ceja: #4d2d13;
+    --boca: #6e2319;
+    --lengua: #e36e6e;
+    --lengua-surco: #b84a4a;
+    --mejilla: #ee8874;
+    --lagrima: #a9d9eb;
+    --lagrima-borde: #5d9ab3;
+    --sombra-suelo: rgb(42 38 18 / 0.09);
+    --marca-gris: var(--muted);
+    --marca-oro: #d89b14;
+    margin: 2.4em 0;
+    padding: 18px 24px 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .mono-nota.error {
+    --tono: #b4532a;
+  }
+
+  :global(:root[data-theme="dark"]) .mono-nota {
+    --linea: #23160b;
+    --pelo: #a86f38;
+    --pelo-sombra: #7e4f23;
+    --pelo-luz: #dba060;
+    --piel: #f2d3a4;
+    --piel-sombra: #dba668;
+    --piel-luz: #fbe7c8;
+    --oreja-in: #e8ae83;
+    --oreja-sombra: #c78559;
+    --tinta: #24160a;
+    --sombra-suelo: rgb(0 0 0 / 0.44);
+    --marca-gris: #b5ae8a;
+    --marca-oro: var(--brand);
+  }
+  :global(:root[data-theme="dark"]) .mono-nota.error {
+    --tono: #e8885f;
+  }
+  :global(:root[data-theme="dark"]) .mono svg {
+    filter: drop-shadow(0 0 1px rgb(243 238 216 / 0.16));
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .mono-nota {
+      --linea: #23160b;
+      --pelo: #a86f38;
+      --pelo-sombra: #7e4f23;
+      --pelo-luz: #dba060;
+      --piel: #f2d3a4;
+      --piel-sombra: #dba668;
+      --piel-luz: #fbe7c8;
+      --oreja-in: #e8ae83;
+      --oreja-sombra: #c78559;
+      --tinta: #24160a;
+      --sombra-suelo: rgb(0 0 0 / 0.44);
+      --marca-gris: #b5ae8a;
+      --marca-oro: var(--brand);
+    }
+    :global(:root:not([data-theme="light"])) .mono-nota.error {
+      --tono: #e8885f;
+    }
+    :global(:root:not([data-theme="light"])) .mono svg {
+      filter: drop-shadow(0 0 1px rgb(243 238 216 / 0.16));
+    }
+  }
+
+  .cabecera {
+    margin: 0 0 6px;
+    text-align: center;
+    color: var(--tono);
+  }
+  .dice {
+    color: var(--muted);
+  }
+  .cuerpo {
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+  .texto {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.22rem;
+    line-height: 1.55;
+    color: var(--strong);
+  }
+  .texto :global(p) {
+    margin: 0.5em 0;
+  }
+  .texto > :global(:first-child) {
+    margin-block-start: 0;
+  }
+  .texto > :global(:last-child) {
+    margin-block-end: 0;
+  }
+  .texto :global(code) {
+    font-style: normal;
+    font-size: 0.78em;
+  }
+  .texto :global(strong) {
+    font-style: normal;
+    font-family: var(--font-sans);
+    font-size: 0.92em;
+  }
+  .texto :global(ul) {
+    padding-inline-start: 1.1em;
+  }
+
+  /* ── Monkya ── */
+  .mono {
+    position: relative;
+    display: block;
+    inline-size: 140px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mono:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 12px;
+  }
+  .mono svg {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+  .mono :global(.sombra-suelo) {
+    fill: var(--sombra-suelo);
+  }
+  .mono :global(.pelo) {
+    fill: var(--pelo);
+  }
+  .mono :global(.con-linea) {
+    stroke: var(--linea);
+    stroke-width: 3.1;
+    stroke-linejoin: round;
+  }
+  .mono :global(.linea-craneo) {
+    fill: none;
+    stroke: var(--linea);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mono :global(.linea-ext) {
+    fill: none;
+    stroke: var(--linea);
+    stroke-width: 3.1;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .mono :global(.linea-int) {
+    fill: none;
+    stroke: var(--linea);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+  }
+  .mono :global(.pliegue-pierna) {
+    fill: none;
+    stroke: var(--linea);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    opacity: 0.72;
+  }
+  .mono :global(.tobillo-linea) {
+    fill: none;
+    stroke: var(--linea);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+  }
+  .mono :global(.pelo-sombra) {
+    fill: var(--pelo-sombra);
+    opacity: 0.65;
+  }
+  .mono :global(.pelo-sombra.Fuerte) {
+    opacity: 0.78;
+  }
+  .mono :global(.pelo-luz) {
+    fill: none;
+    stroke: var(--pelo-luz);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0.56;
+  }
+  .mono :global(.pelo-luz.corona) {
+    stroke-width: 3;
+    opacity: 0.72;
+  }
+  .mono :global(.pelo-luz.fino) {
+    stroke-width: 1.6;
+    opacity: 0.45;
+  }
+  .mono :global(.pelo-luz.suave) {
+    opacity: 0.48;
+  }
+  .mono :global(.piel) {
+    fill: var(--piel);
+  }
+  .mono :global(.piel-sombra) {
+    fill: var(--piel-sombra);
+    opacity: 0.55;
+  }
+  .mono :global(.piel-luz) {
+    fill: var(--piel-luz);
+    opacity: 0.45;
+  }
+  .mono :global(.pliegue-hocico) {
+    fill: none;
+    stroke: var(--piel-sombra);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    opacity: 0.48;
+  }
+  .mono :global(.pliegue-piel) {
+    fill: none;
+    stroke: var(--piel-sombra);
+    stroke-width: 1.7;
+    stroke-linecap: round;
+  }
+  .mono :global(.pliegue-piel.fino) {
+    stroke-width: 1.5;
+  }
+  .mono :global(.pie) {
+    fill: var(--piel);
+    stroke: var(--linea);
+    stroke-width: 2.7;
+    stroke-linejoin: round;
+  }
+  .mono :global(.mano) {
+    fill: var(--piel);
+    stroke: var(--linea);
+    stroke-width: 2.4;
+    stroke-linejoin: round;
+  }
+  .mono :global(.mano-pulgar) {
+    fill: var(--piel);
+    stroke: var(--linea);
+    stroke-width: 1.9;
+    stroke-linecap: round;
+  }
+  .mono :global(.nudillos) {
+    fill: none;
+    stroke: var(--linea);
+    stroke-width: 1.55;
+    stroke-linecap: round;
+  }
+  .mono :global(.oreja-in) {
+    fill: var(--oreja-in);
+  }
+  .mono :global(.oreja-pliegue) {
+    fill: none;
+    stroke: var(--oreja-sombra);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+  }
+  .mono :global(.nariz),
+  .mono :global(.iris) {
+    fill: var(--tinta);
+  }
+  .mono :global(.iris-luz) {
+    fill: var(--iris-luz);
+    opacity: 0.72;
+  }
+  .mono :global(.ojo-fondo) {
+    fill: #fffdf7;
+    stroke: var(--tinta);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .mono :global(.brillo) {
+    fill: #fff;
+  }
+  .mono :global(.brillo-sec) {
+    fill: #fff;
+    opacity: 0.78;
+  }
+  .mono :global(.trazo-ojo) {
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 3.1;
+    stroke-linecap: round;
+  }
+  .mono :global(.trazo-boca) {
+    fill: none;
+    stroke: var(--tinta);
+    stroke-width: 2.45;
+    stroke-linecap: round;
+  }
+  .mono :global(.trazo-boca.fino) {
+    stroke-width: 2.05;
+  }
+  .mono :global(.arruga-risa) {
+    fill: none;
+    stroke: var(--ceja);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    opacity: 0.75;
+  }
+  .mono :global(.ceja) {
+    fill: none;
+    stroke: var(--ceja);
+    stroke-width: 2.75;
+    stroke-linecap: round;
+  }
+  .mono :global(.boca) {
+    fill: var(--boca);
+    stroke: var(--tinta);
+    stroke-width: 2.15;
+    stroke-linejoin: round;
+  }
+  .mono :global(.diente) {
+    fill: #fffdf7;
+  }
+  .mono :global(.lengua) {
+    fill: var(--lengua);
+  }
+  .mono :global(.lengua-surco) {
+    fill: none;
+    stroke: var(--lengua-surco);
+    stroke-width: 1.4;
+    stroke-linecap: round;
+    opacity: 0.65;
+  }
+  .mono :global(.mejilla) {
+    fill: var(--mejilla);
+    opacity: 0.38;
+  }
+  .mono :global(.mejilla.media) {
+    opacity: 0.3;
+  }
+  .mono :global(.mejilla.suave) {
+    opacity: 0.25;
+  }
+  .mono :global(.lagrima) {
+    fill: var(--lagrima);
+    stroke: var(--lagrima-borde);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
+  .mono :global(.lagrima-luz) {
+    fill: #fff;
+    opacity: 0.88;
+  }
+  .mono :global(.marca-gris) {
+    fill: var(--marca-gris);
+  }
+  .mono :global(.marca-gris-trazo) {
+    fill: none;
+    stroke: var(--marca-gris);
+    stroke-width: 3.6;
+    stroke-linecap: round;
+  }
+  .mono :global(.marca-oro) {
+    fill: var(--marca-oro);
+  }
+  .mono :global(.marca-oro-trazo) {
+    fill: none;
+    stroke: var(--marca-oro);
+    stroke-width: 4.2;
+    stroke-linecap: round;
+  }
+  .mono :global(.marca-oro-rayo) {
+    fill: none;
+    stroke: var(--marca-oro);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0.85;
+  }
+
+  /* Las pupilas siguen suavemente al puntero (el script mueve --mx y --my) */
+  .mono :global(.pupila) {
+    translate: var(--mx, 0px) var(--my, 0px);
+    transition: translate 0.12s linear;
+  }
+  .mono-nota.opinion .mono :global(.pupila) {
+    translate: var(--mx, 1.4px) var(--my, -1.2px);
+  }
+
+  /* Al hacerle cosquillas cambia la cara y también se agarra la panza para reírse sin solapamientos */
+  .cara.reaccion,
+  .brazos.reaccion {
+    display: none;
+  }
+  .mono-nota.cosquillas .cara.base,
+  .mono-nota.cosquillas .brazos.base,
+  .mono-nota.cosquillas .marca-base {
+    display: none;
+  }
+  .mono-nota.cosquillas .cara.reaccion,
+  .mono-nota.cosquillas .brazos.reaccion {
+    display: inline;
+  }
+  .jaja {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: -10px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--brand-ink);
+    font: 700 12px / 1.5 var(--font-sans);
+    white-space: nowrap;
+    opacity: 0;
+    scale: 0.6;
+    pointer-events: none;
+  }
+  .mono-nota.cosquillas .jaja {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .figura,
+    .cabeza,
+    .oreja {
+      transform-box: fill-box;
+    }
+    .figura {
+      transform-origin: 50% 100%;
+    }
+    .cabeza {
+      transform-origin: 50% 92%;
+    }
+    .oreja.izq {
+      transform-origin: 95% 55%;
+    }
+    .oreja.der {
+      transform-origin: 5% 55%;
+    }
+    .mono :global(.ojo) {
+      transform-box: fill-box;
+      transform-origin: 50% 55%;
+      animation: parpadeo 5.6s infinite;
+    }
+    .cola-grupo {
+      transform-box: view-box;
+      transform-origin: 105px 179px;
+      animation: cola 3.4s ease-in-out infinite alternate;
+    }
+    .mono:hover .oreja.izq {
+      animation: oreja-izq 0.5s ease-in-out 2;
+    }
+    .mono:hover .oreja.der {
+      animation: oreja-der 0.5s ease-in-out 2;
+    }
+    .mono-nota.error .figura {
+      animation: reirse 2.7s ease-in-out infinite;
+    }
+    .mono-nota.cosquillas .figura {
+      animation: sacudida 0.16s ease-in-out 7 alternate;
+    }
+    .jaja {
+      transition:
+        opacity 0.2s var(--ease),
+        scale 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.5),
+        translate 1.2s ease-out;
+    }
+    .mono-nota.cosquillas .jaja {
+      translate: 0 -10px;
+    }
+  }
+  @keyframes parpadeo {
+    0%,
+    94%,
+    100% {
+      scale: 1 1;
+    }
+    96% {
+      scale: 1 0.1;
+    }
+  }
+  @keyframes cola {
+    from {
+      rotate: -4deg;
+    }
+    to {
+      rotate: 5deg;
+    }
+  }
+  @keyframes oreja-izq {
+    50% {
+      rotate: -11deg;
+    }
+  }
+  @keyframes oreja-der {
+    50% {
+      rotate: 11deg;
+    }
+  }
+  @keyframes reirse {
+    0%,
+    70%,
+    100% {
+      rotate: 0deg;
+      translate: 0 0;
+    }
+    76% {
+      rotate: -2.8deg;
+      translate: 0 -2px;
+    }
+    82% {
+      rotate: 2.8deg;
+      translate: 0 -3px;
+    }
+    88% {
+      rotate: -1.8deg;
+      translate: 0 -1px;
+    }
+  }
+  @keyframes sacudida {
+    from {
+      rotate: -5.5deg;
+      translate: 0 0;
+    }
+    to {
+      rotate: 5.5deg;
+      translate: 0 -4px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .mono-nota {
+      padding: 14px 16px 18px;
+    }
+    .cuerpo {
+      grid-template-columns: 88px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    .mono {
+      inline-size: 88px;
+    }
+    .texto {
+      font-size: 1.05rem;
+    }
+  }
+</style>
+
+<script>
+  // Cosquillas al tocarlo y ojos que siguen al puntero. Un solo listener de puntero para todas las notas de Monkya.
+  const notas = [...document.querySelectorAll<HTMLElement>("[data-mono-nota]")];
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+
+  for (const nota of notas) {
+    const boton = nota.querySelector<HTMLButtonElement>(".mono")!;
+    let reloj = 0;
+    boton.addEventListener("click", () => {
+      nota.classList.remove("cosquillas");
+      void nota.offsetWidth; // reinicia la animación si lo tocan seguido
+      nota.classList.add("cosquillas");
+      clearTimeout(reloj);
+      reloj = window.setTimeout(() => nota.classList.remove("cosquillas"), 1400);
+    });
+  }
+
+  if (notas.length && !quieto.matches) {
+    let pendiente = false;
+    let px = 0;
+    let py = 0;
+    addEventListener(
+      "pointermove",
+      (e) => {
+        px = e.clientX;
+        py = e.clientY;
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(() => {
+          pendiente = false;
+          for (const nota of notas) {
+            const caja = nota.querySelector(".mono")!.getBoundingClientRect();
+            if (caja.bottom < 0 || caja.top > innerHeight) continue;
+            const dx = px - (caja.left + caja.width / 2);
+            const dy = py - (caja.top + caja.height * 0.28);
+            const d = Math.hypot(dx, dy) || 1;
+            const k = Math.min(1, d / 220) * 1.7;
+            nota.style.setProperty("--mx", `${((dx / d) * k).toFixed(2)}px`);
+            nota.style.setProperty("--my", `${((dy / d) * k).toFixed(2)}px`);
+          }
+        });
+      },
+      { passive: true },
+    );
+  }
+</script>

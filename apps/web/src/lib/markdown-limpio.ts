@@ -32,9 +32,22 @@ export function markdownLimpio(articulo: Articulo, url: string): string {
     return `> ${label}${limpio}`;
   });
 
+  // Convertir <MonoNota tipo="error">...</MonoNota> (lo personal del autor) a cita Markdown con su rótulo
+  const rotulosMono: Record<string, string> =
+    idioma === "en"
+      ? { error: "I got it wrong", opinion: "My take", experiencia: "From experience", consejo: "My advice", duda: "What I wondered" }
+      : { error: "Me equivoqué", opinion: "Mi opinión", experiencia: "Mi experiencia", consejo: "Te recomiendo", duda: "La duda que tuve" };
+  cuerpo = cuerpo.replace(/<MonoNota\b([^>]*)>([\s\S]*?)<\/MonoNota>/g, (_, attrs: string, inner) => {
+    const titulo = /\btitulo="([^"]*)"/.exec(attrs)?.[1];
+    const tipo = /\btipo="([^"]*)"/.exec(attrs)?.[1] ?? "opinion";
+    const label = `**${titulo ?? rotulosMono[tipo] ?? rotulosMono.opinion}:** `;
+    const limpio = String(inner).trim().replace(/\r?\n/g, "\n> ");
+    return `> ${label}${limpio}`;
+  });
+
   // Quitar componentes interactivos autocerrados o de bloque
   cuerpo = cuerpo
-    .replace(/<(?:LabHuella|LabCajones|MonedaEnVivo|CarpetasEnVivo|DondeGuardaGit|Reparto|GraficasGrandesNumeros|VistaPrevia)\b[^>]*\/>/g, "")
+    .replace(/<(?:LabHuella|LabTerminal|LabCajones|MonedaEnVivo|Avalancha|CarpetasEnVivo|DondeGuardaGit|Reparto|GraficasGrandesNumeros|VistaPrevia)\b[^>]*\/>/g, "")
     .replace(/<Pausa\b[\s\S]*?\/>/g, "");
 
   // Limpiar saltos de línea excesivos

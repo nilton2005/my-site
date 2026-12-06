@@ -15,17 +15,175 @@ interface Props {
   etiqueta: string;
   titulo: string;
   items: string[];
+  /** Cara de Monkya; si no se da, se deduce del título (historia, curiosos, dónde más se usa, pregunta). */
+  cara?: "historia" | "curioso" | "uso" | "pregunta";
 }
 
 const { etiqueta, titulo, items } = Astro.props;
 const t = UI[idiomaDe(Astro.currentLocale)].dato;
 const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
+
+// Monkya recostado sobre el borde superior del popup (viewBox 266 × 164; el borde superior pasa en y = 104).
+// Dos manos de cuatro dedos se aferran al filo a cada lado de la cabeza inclinada, el lomo se arquea con fluidez hacia
+// una cola prensil en «C», y la pata trasera cuelga por delante del borde (a la izquierda de la «×») con pie simio real.
+// Textura de micropartículas orgánicas recortada dentro del pelaje y rostro que varía según el tipo de popup.
+type Cara = "historia" | "curioso" | "uso" | "pregunta";
+const cara: Cara =
+  Astro.props.cara ??
+  (/curios|fun fact|experiment/i.test(titulo)
+    ? "curioso"
+    : /dónde más|where else/i.test(titulo)
+      ? "uso"
+      : /^¿|\?$/.test(titulo)
+        ? "pregunta"
+        : "historia");
+
+// Distribución orgánica tipo ruido azul en mosaico 18×18 (sin cuadrícula artificial de puntos)
+const PUNTOS_PELAJE: readonly [number, number, number][] = [
+  [1.6, 1.4, 0.68], [5.4, 0.9, 0.48], [9.2, 1.8, 0.72], [13.4, 1.1, 0.52], [16.8, 2.0, 0.65],
+  [3.3, 4.1, 0.55], [7.3, 4.6, 0.75], [11.5, 3.9, 0.5], [15.1, 4.8, 0.7],
+  [1.1, 7.3, 0.62], [4.9, 7.8, 0.72], [8.9, 7.1, 0.48], [12.8, 7.9, 0.68], [16.9, 7.2, 0.52],
+  [2.8, 10.9, 0.74], [6.8, 10.3, 0.52], [10.8, 11.2, 0.7], [14.7, 10.6, 0.56],
+  [1.3, 14.2, 0.52], [5.2, 13.8, 0.72], [9.4, 14.6, 0.58], [13.2, 13.9, 0.74], [16.7, 14.5, 0.5],
+  [3.4, 17.1, 0.66], [7.6, 16.8, 0.52], [11.6, 17.3, 0.7], [15.3, 16.9, 0.58],
+];
+
+// Expresiones en coordenadas locales de la cabeza (centro 0,0, inclinada -15°)
+const CARAS: Record<Cara, string> = {
+  // interesado y vivo: ojos expresivos con doble brillo, cejas arqueadas y sonrisa pícara con lengüita
+  historia: `
+    <path class="m-linea" d="M-16.5-10.8Q-11-15.2-5.5-11.4M5.5-11.4Q11-15.2 16.5-10.8"/>
+    <ellipse class="m-punto" cx="-10.6" cy="-2" rx="4.7" ry="5.3"/>
+    <circle class="m-brillo" cx="-9" cy="-4" r="1.75"/>
+    <circle class="m-brillo-sec" cx="-12" cy="0.1" r="0.85"/>
+    <ellipse class="m-punto" cx="10.6" cy="-2" rx="4.7" ry="5.3"/>
+    <circle class="m-brillo" cx="12.2" cy="-4" r="1.75"/>
+    <circle class="m-brillo-sec" cx="9.2" cy="0.1" r="0.85"/>
+    <path class="m-linea" d="M-12.2 14.2Q0 21.8 12.2 14"/>
+    <path class="m-lengua" d="M1.2 17.4C1.5 23 8.4 22.8 8.4 17Q5 18.4 1.2 17.4Z"/>`,
+  // alucinado al estilo logo Monkya: ojos en X gruesos redondeados y lengua afuera con surco central
+  curioso: `
+    <path class="m-ojo-x" d="M-15.2-6.2-6.2 2.8M-6.2-6.2-15.2 2.8M6.2-6.2 15.2 2.8M15.2-6.2 6.2 2.8"/>
+    <path class="m-linea" d="M-12.5 14.2Q0 21.2 12.5 14.2"/>
+    <path class="m-lengua" d="M-4.8 17.3-4.3 25.4C-4.1 29 4.5 29 4.7 25.4L4.8 17.3Q0 19-4.8 17.3Z"/>
+    <path class="m-surco" d="M0.1 19V25.2"/>`,
+  // cómplice: guiña un ojo y sonríe abiertamente
+  uso: `
+    <path class="m-ojo" d="M-16-1.5Q-10.8-7.8-5.5-1.5"/>
+    <path class="m-linea" d="M-16-1.5-18.6-3.3M5.5-11.5Q11-15.2 16.5-10.8"/>
+    <ellipse class="m-punto" cx="10.6" cy="-2" rx="4.7" ry="5.3"/>
+    <circle class="m-brillo" cx="12.2" cy="-4" r="1.75"/>
+    <path class="m-lleno" d="M-11.5 13.8Q0 12.4 11.5 13.8C10 22.8 5 25.5 0 25.5-5 25.5-10 22.8-11.5 13.8Z"/>
+    <path class="m-linea-fina" d="M-9.6 18Q0 19.5 9.6 18"/>`,
+  // pensando: mirada hacia arriba, ceja curiosa levantada y boca reflexiva
+  pregunta: `
+    <path class="m-linea" d="M-16.5-9.5Q-11-11.5-5.5-9.8"/>
+    <path class="m-linea" d="M5.5-12.8Q11.5-18.2 17-13.2"/>
+    <ellipse class="m-lleno" cx="-10.6" cy="-2" rx="5" ry="5.5"/>
+    <circle class="m-punto" cx="-9" cy="-3.9" r="2.7"/>
+    <ellipse class="m-lleno" cx="10.6" cy="-2" rx="5" ry="5.5"/>
+    <circle class="m-punto" cx="12.2" cy="-3.9" r="2.7"/>
+    <path class="m-linea" d="M-9.5 16.5Q-1 13.5 9.5 16.8"/>`,
+};
+
+const manoAgarrada = (x0: number, flip: 1 | -1) => `
+  <g class="m-mano" transform="translate(${x0} 104) scale(${flip} 1)">
+    <path class="m-lleno" d="M-14-2.5C-14-5.8-9.2-6.2-7.5-3.5-6.8-6.8-1.2-7 0-3.6 1.2-6.8 6.6-6.6 7.4-3.4 9-5.6 13.5-5 13.8-1.6 14.2 3.2 13.2 8.2 10.2 8.8 8 9.2 7 7 7 3.8 6.8 8.4 5 10.8 2.2 10.9-.6 11-1.6 8.4-1.5 3.8-1.8 8.4-3.6 10.8-6.4 10.7-9 10.6-9.8 8-9.5 3.6-10.2 7-12 8.6-14 8-16.2 7.4-15.8 1.8-14-2.5Z"/>
+    <path class="m-linea" d="M-8.4-3.5C-9.2 0-9.5 3.2-9.5 5.8M-.8-3.8C-1.4 0-1.5 3.4-1.5 6.2M6.9-3.4C7 0 7 3.4 7 5.8"/>
+    <path class="m-uña" d="M-5.4 2.2C-5.6 5.4-4.8 7.2-4.1 7.2M2.3 2.2C2.1 5.6 2.8 7.4 3.5 7.4M9.8 1.8C9.7 4.6 10.2 5.9 10.8 5.9"/>
+  </g>`;
+
+const COLA_FILL =
+  "M172 84C192 80 212 65 211 43 210.2 30 197.5 26.5 187.5 32.8 182.2 36.2 175.5 35.2 174.5 29.8 173.2 23 182 15.5 196 14.5 217.5 13 231 28 228 51 225.5 70 212 85 194 92Z";
+const COLA_TRAZO =
+  "M175 83.4C194 79 212 64.5 211 43 210.2 30 197.5 26.5 187.5 32.8 182.2 36.2 175.5 35.2 174.5 29.8 173.2 23 182 15.5 196 14.5 217.5 13 231 28 228 51 225.8 68 214.5 82 199 89.5";
+
+const CUERPO_FILL =
+  "M41 103C43 92 52 85 67 83L134 84C152 86.2 166 85.4 178 82.8L202 88C217 90 229 98.5 232.5 113.5 234 120 234.5 125.5 234.2 130.5 240.5 132 247.2 136.5 247.8 141.8 248.2 145.4 244.4 147.2 241 144.8 240.6 148.8 235.5 150.2 232.6 146.8 230.8 150.2 225 149.8 224.2 145.4 223.8 143 224.4 140.2 225.2 138.5 222.5 141.5 219 145.4 215.2 144.2 211.8 143 212.5 137.2 217.2 133.5 219.8 131.5 220.6 129 220.2 124.8 219.2 114 213.5 105.5 202.5 103Z";
+const CUERPO_TRAZO =
+  "M41 102.5C43 92 52 85 67 83M134 84C152 86.2 165 85.5 176.5 83.1M193 89.5C212 87.5 228 96.5 232.5 113.5 234 120 234.5 125.5 234.2 130.5 240.5 132 247.2 136.5 247.8 141.8 248.2 145.4 244.4 147.2 241 144.8 240.6 148.8 235.5 150.2 232.6 146.8 230.8 150.2 225 149.8 224.2 145.4 223.8 143 224.4 140.2 225.2 138.5 222.5 141.5 219 145.4 215.2 144.2 211.8 143 212.5 137.2 217.2 133.5 219.8 131.5 220.6 129 220.2 124.8 219.2 114 213.5 105.5 202.5 103.5";
+const PIE_LIMPIO =
+  "M218.5 131.5C224 129.5 230 129.5 234.5 131 240.5 132.5 247.2 136.8 247.8 141.8 248.2 145.4 244.4 147.2 241 144.8 240.6 148.8 235.5 150.2 232.6 146.8 230.8 150.2 225 149.8 224.2 145.4 223.8 143 224.4 140.2 225.2 138.5 222.5 141.5 219 145.4 215.2 144.2 211.8 143 212.5 137.2 217.2 133.5Z";
+
+const CRANEO_FILL =
+  "M-9-26.5C-15-32-21-38.5-26-40.5-17-39.5-10.5-35.5-6.5-30.5-8.5-34.2-7-37.8-3-38.2-1.5-35 .5-31 3.5-27.8 19-27.2 29.8-16.8 30.5-2 30.8 3.2 32.8 7 34.8 9.8Q35.8 11.8 32.2 13.4C29.2 21 22.2 27 13.2 30.5 6.5 34-6.5 34-13.2 30.5-22.2 27-29.2 21-32.2 13.4Q-35.8 11.8-34.8 9.8C-32.8 7-30.8 3.2-30.5-2-30-15.5-21-24.2-9-26.5Z";
+const CRANEO_TRAZO =
+  "M-30.4-3C-29.8-15.5-21-24-11.5-26.4-16.5-31.5-21.5-37.8-26-40.5-17-39.5-10.5-35.5-6.5-30.5-8.2-34-6.8-37.5-3-38.2-1.5-35 .5-31 3.5-27.8 19-27.2 29.6-16.8 30.4-3M31.4 5.5C32.4 7.5 33.8 9 34.8 9.8Q35.8 11.8 32.2 13.4C29.2 21 22.2 27 13.2 30.5M-13.2 30.5C-22.2 27-29.2 21-32.2 13.4Q-35.8 11.8-34.8 9.8C-33.8 9-32.4 7.5-31.4 5.5";
+const MASCARA_CARA =
+  "M0-13.2C-6.5-22.2-23.5-20.8-24.5-5.5-25 1.5-21.5 6.8-18 9.8-23 13.8-23 22.5-17.5 28-12.5 33-6.5 35 0 35 6.5 35 12.5 33 17.5 28 23 22.5 23 13.8 18 9.8 21.5 6.8 25 1.5 24.5-5.5 23.5-20.8 6.5-22.2 0-13.2Z";
+
+const pid = `${id}-pelo`;
+const cCola = `${id}-cc`;
+const cCuerpo = `${id}-cb`;
+const cCabeza = `${id}-ch`;
+
+const MONO = `
+  <defs>
+    <pattern id="${pid}" width="18" height="18" patternUnits="userSpaceOnUse">
+      ${PUNTOS_PELAJE.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`).join("")}
+    </pattern>
+    <clipPath id="${cCola}"><path d="${COLA_FILL}"/></clipPath>
+    <clipPath id="${cCuerpo}"><path d="${CUERPO_FILL}"/></clipPath>
+    <clipPath id="${cCabeza}"><path d="${CRANEO_FILL}"/></clipPath>
+  </defs>
+  <g class="m-rayas">
+    <path class="m-punto" d="M22.5 47.5C24.5 46 27 47 28.2 49.5L35.8 62.5C36.4 63.8 35 65 33.8 64L22.5 51.8C21 50.2 21 48.8 22.5 47.5Z"/>
+    <path class="m-punto" d="M13.8 61.5C15.2 60 17.6 60.5 19.2 62.2L30 71.5C31 72.5 30 74 28.6 73.4L14.8 65.5C13 64.5 12.6 62.8 13.8 61.5Z"/>
+  </g>
+  <g class="m-todo">
+    <g class="m-cola">
+      <path class="m-fondo" d="${COLA_FILL}"/>
+      <g clip-path="url(#${cCola})">
+        <path class="m-pelo" d="${COLA_FILL}" fill="url(#${pid})"/>
+        <path class="m-pelo-borde" d="${COLA_TRAZO}" stroke="url(#${pid})"/>
+      </g>
+      <path class="m-contorno" d="${COLA_TRAZO}"/>
+    </g>
+    <path class="m-fondo" d="${CUERPO_FILL}"/>
+    <g clip-path="url(#${cCuerpo})">
+      <path class="m-pelo" d="${CUERPO_FILL}" fill="url(#${pid})"/>
+      <path class="m-pelo-borde" d="${CUERPO_TRAZO}" stroke="url(#${pid})"/>
+    </g>
+    <path class="m-fondo" d="${PIE_LIMPIO}"/>
+    <path class="m-contorno" d="${CUERPO_TRAZO}"/>
+    <path class="m-linea" d="M237.5 137.5C239.2 140.2 240.4 142.8 241 144.8M230.8 138.5C231.8 141.5 232.3 144.2 232.6 146.8M225.2 138.5C225.8 136.5 226.8 135 228 134.2"/>
+    <path class="m-linea" d="M135 86C146 88.5 153.5 93.5 156.5 100"/>
+    <g class="m-cabeza">
+      <g transform="translate(97 68.5) rotate(-15)">
+        <path class="m-fondo" d="M-28-5C-39.5-9.2-46.5-1-45 9.8-43.5 18.8-35 22.8-27 17.5Z"/>
+        <path class="m-pelo" d="M-28-5C-39.5-9.2-46.5-1-45 9.8-43.5 18.8-35 22.8-27 17.5Z" fill="url(#${pid})"/>
+        <path class="m-contorno" d="M-29.5-4.2C-39.5-8.5-46.5-.8-45 9.8-43.5 18.5-35.2 22.2-28 17.2"/>
+        <path class="m-linea" d="M-32.2 1.2C-37.8 0-40.5 5-38.2 10.2-36.6 13.2-33 14-30.8 12"/>
+
+        <path class="m-fondo" d="M28-5C39.5-9.2 46.5-1 45 9.8 43.5 18.8 35 22.8 27 17.5Z"/>
+        <path class="m-pelo" d="M28-5C39.5-9.2 46.5-1 45 9.8 43.5 18.8 35 22.8 27 17.5Z" fill="url(#${pid})"/>
+        <path class="m-contorno" d="M29.5-4.2C39.5-8.5 46.5-.8 45 9.8 43.5 18.5 35.2 22.2 28 17.2"/>
+        <path class="m-linea" d="M32.2 1.2C37.8 0 40.5 5 38.2 10.2 36.6 13.2 33 14 30.8 12"/>
+
+        <path class="m-fondo" d="${CRANEO_FILL}"/>
+        <g clip-path="url(#${cCabeza})">
+          <path class="m-pelo" d="${CRANEO_FILL}" fill="url(#${pid})"/>
+          <path class="m-pelo-borde" d="${CRANEO_TRAZO}" stroke="url(#${pid})"/>
+        </g>
+        <path class="m-contorno-craneo" d="${CRANEO_TRAZO}"/>
+        <path class="m-arco-frente" d="M-23-11C-17-22-2-25.8 12-22 20-19.5 25-13.5 26.5-6"/>
+
+        <path class="m-lleno" d="${MASCARA_CARA}"/>
+        <path class="m-hocico" d="M-13 11.5Q0 7.2 13 11.5"/>
+        <ellipse class="m-punto" cx="-3.6" cy="8.5" rx="2.3" ry="1.35" transform="rotate(25 -3.6 8.5)"/>
+        <ellipse class="m-punto" cx="3.6" cy="8.5" rx="2.3" ry="1.35" transform="rotate(-25 3.6 8.5)"/>
+        ${CARAS[cara]}
+      </g>
+    </g>
+  </g>
+  ${manoAgarrada(50, 1)}${manoAgarrada(156, -1)}`;
 ---
 
 <span class="dato" data-dato>
   <button type="button" class="dato-boton" aria-expanded="false" aria-controls={id}>{etiqueta}</button>
   <span class="dato-panel" id={id} role="group" aria-label={titulo} tabindex="-1" hidden>
     <canvas class="dato-lienzo" aria-hidden="true"></canvas>
+    <svg class="dato-mono" viewBox="0 0 266 164" aria-hidden="true" focusable="false" set:html={MONO} />
     <span class="dato-cuerpo">
       <span class="dato-cabecera">
         <span class="dato-titulo">{titulo}</span>
@@ -42,6 +200,7 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
   const MARGEN = 70; // el lienzo sobresale del panel para que los dígitos vengan de fuera
   const MAX_PARTICULAS = 20;
   const PADDING_VERTICAL = 30; // padding de arriba + abajo del panel (ver el CSS)
+  const ASOMA = 104; // lo que Monkya sobresale por encima del panel
   const reducir = matchMedia("(prefers-reduced-motion: reduce)");
 
   interface Dato {
@@ -74,14 +233,14 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
   function colocar(d: Dato) {
     const r = d.boton.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return cerrar(d);
-    const ancho = Math.min(500, innerWidth - 24);
+    const ancho = Math.min(500, innerWidth - 28);
     d.panel.style.width = `${ancho}px`;
     d.cuerpo.style.maxHeight = "";
     d.cuerpo.classList.remove("desborda");
     let alto = d.panel.offsetHeight;
     // Se abre del lado con más espacio; si no cabe en ninguno, el cuerpo se desplaza dentro del panel.
     const abajo = innerHeight - r.bottom - 22;
-    const encima = r.top - 22;
+    const encima = r.top - 22 - ASOMA;
     const haciaAbajo = alto <= abajo || abajo >= encima;
     const espacio = haciaAbajo ? abajo : encima;
     if (alto > espacio) {
@@ -89,8 +248,8 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
       d.cuerpo.style.maxHeight = `${alto - PADDING_VERTICAL}px`;
       d.cuerpo.classList.add("desborda");
     }
-    const izquierda = limitar(r.left, 12, innerWidth - ancho - 12);
-    const arriba = haciaAbajo ? r.bottom + 10 : Math.max(12, r.top - 10 - alto);
+    const izquierda = limitar(r.left, 14, innerWidth - ancho - 14);
+    const arriba = haciaAbajo ? r.bottom + 10 : Math.max(12 + ASOMA, r.top - 10 - alto);
     d.panel.style.left = `${izquierda}px`;
     d.panel.style.top = `${arriba}px`;
   }
@@ -282,8 +441,8 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
     display: block;
     box-sizing: border-box;
     padding: 14px 18px 16px;
-    border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
     background: var(--surface);
     box-shadow: var(--shadow), 0 18px 40px -16px #00000066;
     color: var(--text);
@@ -313,6 +472,204 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
     z-index: 0;
     pointer-events: none;
   }
+
+  /* Monkya recostado sobre el borde superior (y = 104 en el SVG coincide con el centro del borde de 2px: top = -105px) */
+  .dato-mono {
+    position: absolute;
+    top: -105px;
+    right: 28px;
+    z-index: 2;
+    width: 266px;
+    height: 164px;
+    overflow: visible;
+    pointer-events: none;
+  }
+  :global(:root[data-theme="dark"]) .dato-mono {
+    filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.45));
+  }
+  @media (prefers-color-scheme: dark) {
+    :global(:root:not([data-theme="light"])) .dato-mono {
+      filter: drop-shadow(0 2px 8px rgb(0 0 0 / 0.45));
+    }
+  }
+
+  .dato-mono :global(.m-fondo) {
+    fill: var(--surface);
+    stroke: none;
+  }
+  .dato-mono :global(.m-lleno) {
+    fill: var(--surface);
+    stroke: var(--accent);
+    stroke-width: 2.3;
+    stroke-linejoin: round;
+  }
+  .dato-mono :global(.m-contorno),
+  .dato-mono :global(.m-contorno-craneo) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dato-mono :global(.m-contorno-craneo) {
+    stroke-width: 2.6;
+  }
+  .dato-mono :global(.m-linea),
+  .dato-mono :global(.m-linea-fina),
+  .dato-mono :global(.m-ojo),
+  .dato-mono :global(.m-ojo-x),
+  .dato-mono :global(.m-arco-frente),
+  .dato-mono :global(.m-hocico),
+  .dato-mono :global(.m-uña),
+  .dato-mono :global(.m-surco) {
+    fill: none;
+    stroke: var(--accent);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .dato-mono :global(.m-linea) {
+    stroke-width: 2.2;
+  }
+  .dato-mono :global(.m-linea-fina) {
+    stroke-width: 1.7;
+  }
+  .dato-mono :global(.m-ojo) {
+    stroke-width: 3;
+  }
+  .dato-mono :global(.m-ojo-x) {
+    stroke-width: 3.4;
+  }
+  .dato-mono :global(.m-arco-frente) {
+    stroke-width: 1.8;
+    opacity: 0.72;
+  }
+  .dato-mono :global(.m-hocico) {
+    stroke-width: 1.4;
+    opacity: 0.55;
+  }
+  .dato-mono :global(.m-uña) {
+    stroke-width: 1.25;
+    opacity: 0.7;
+  }
+  .dato-mono :global(.m-surco) {
+    stroke-width: 1.5;
+  }
+  .dato-mono :global(pattern circle),
+  .dato-mono :global(.m-punto) {
+    fill: var(--accent);
+  }
+  .dato-mono :global(.m-pelo) {
+    stroke: none;
+    opacity: 0.36;
+  }
+  .dato-mono :global(.m-pelo-borde) {
+    fill: none;
+    stroke-width: 11;
+    stroke-linecap: round;
+    opacity: 0.62;
+  }
+  .dato-mono :global(.m-lengua) {
+    fill: color-mix(in srgb, var(--accent) 62%, var(--surface));
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-linejoin: round;
+  }
+  .dato-mono :global(.m-brillo) {
+    fill: var(--surface);
+  }
+  .dato-mono :global(.m-brillo-sec) {
+    fill: var(--surface);
+    opacity: 0.85;
+  }
+
+  /* Al abrir, Monkya se asoma sobre el borde, inclina la cabeza con curiosidad y mece la cola */
+  .dato-mono :global(.m-todo),
+  .dato-mono :global(.m-cabeza),
+  .dato-mono :global(.m-cola),
+  .dato-mono :global(.m-rayas) {
+    transform-box: view-box;
+  }
+  .dato-mono :global(.m-todo) {
+    transform-origin: 105px 104px;
+  }
+  .dato-mono :global(.m-cabeza) {
+    transform-origin: 97px 98px;
+  }
+  .dato-mono :global(.m-cola) {
+    transform-origin: 190px 86px;
+  }
+  .dato-mono :global(.m-rayas) {
+    transform-origin: 34px 66px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .dato-panel.listo .dato-mono :global(.m-todo) {
+      animation: dato-asomo 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .dato-panel.listo .dato-mono :global(.m-cabeza) {
+      animation: dato-cabeza 0.95s 0.08s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+    }
+    .dato-panel.listo .dato-mono :global(.m-cola) {
+      animation: dato-cola 1.35s 0.12s ease-out both;
+    }
+    .dato-panel.listo .dato-mono :global(.m-rayas) {
+      animation: dato-rayas 0.45s 0.26s var(--ease) both;
+    }
+  }
+  @keyframes dato-asomo {
+    0% {
+      scale: 0.96 0.88;
+      translate: 0 8px;
+    }
+    55% {
+      scale: 1 1.02;
+      translate: 0 0;
+    }
+    100% {
+      scale: 1 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes dato-cabeza {
+    0% {
+      rotate: 6deg;
+    }
+    45% {
+      rotate: -3.5deg;
+    }
+    100% {
+      rotate: 0deg;
+    }
+  }
+  @keyframes dato-cola {
+    0%,
+    100% {
+      rotate: 0deg;
+    }
+    35% {
+      rotate: 11deg;
+    }
+    68% {
+      rotate: -6deg;
+    }
+  }
+  @keyframes dato-rayas {
+    from {
+      opacity: 0;
+      scale: 0.6;
+      translate: 5px 4px;
+    }
+  }
+
+  @media (max-width: 520px) {
+    /* Escala 218 / 266 = 0.81955 → y = 104 queda en 85.23px, así top: -86.2px mantiene el apoyo exacto en el borde */
+    .dato-mono {
+      top: -86.2px;
+      right: 22px;
+      width: 218px;
+      height: 134.4px;
+    }
+  }
+
   .dato-cuerpo {
     display: block;
     position: relative;
@@ -331,12 +688,14 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
     margin-bottom: 8px;
   }
   .dato-titulo {
+    padding-inline-end: 46px;
     color: var(--accent);
     font: 600 12px/1.4 var(--font-mono);
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
   .dato-cerrar {
+    flex: none;
     width: 28px;
     height: 28px;
     margin: -6px -8px -6px 0;
@@ -389,6 +748,7 @@ const id = `dato-${Math.random().toString(36).slice(2, 8)}`;
       animation: none;
     }
     .dato-lienzo,
+    .dato-mono,
     .dato-cerrar {
       display: none;
     }

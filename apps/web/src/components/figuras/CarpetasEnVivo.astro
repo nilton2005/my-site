@@ -11,7 +11,6 @@ const { idioma = "es" } = Astro.props;
 
 const T = {
   es: {
-    rotulo: "Ensayo 04 · El panal de 256 carpetas",
     titulo: "Las 256 carpetas, con hashes reales",
     pista: "Elige cuántos objetos hay en el repositorio. Cada cuadro es una carpeta de .git/objects/.",
     elegir: "Cuántos objetos",
@@ -27,7 +26,6 @@ const T = {
     estado: "{n} objetos: la carpeta típica se aleja {s} del promedio",
   },
   en: {
-    rotulo: "Lab 04 · The 256-folder hive",
     titulo: "The 256 folders, with real hashes",
     pista: "Choose how many objects the repository has. Each square is a folder in .git/objects/.",
     elegir: "How many objects",
@@ -56,10 +54,9 @@ const hex = (i: number) => i.toString(16).padStart(2, "0");
   <script type="application/json" data-datos set:html={JSON.stringify(datos)} />
   <header>
     <div class="cabecera-ensayo">
-      <p class="rotulo">{T.rotulo}</p>
+      <p class="titulo">{T.titulo}</p>
       <button type="button" data-play class="tecla reproducir">{T.reproducir}</button>
     </div>
-    <p class="titulo">{T.titulo}</p>
     <p class="pista">{T.pista}</p>
   </header>
 
@@ -165,6 +162,11 @@ const hex = (i: number) => i.toString(16).padStart(2, "0");
     padding-bottom: 12px;
     margin-bottom: 14px;
     border-bottom: 1px solid var(--line);
+  }
+  /* el título ocupa la cabecera; el botón queda a la derecha */
+  .cabecera-ensayo .titulo {
+    flex: 1 1 18ch;
+    margin: 0;
   }
   .reproducir {
     min-block-size: 30px;

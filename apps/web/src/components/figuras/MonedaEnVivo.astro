@@ -9,7 +9,6 @@ const { idioma = "es" } = Astro.props;
 
 const T = {
   es: {
-    rotulo: "Ensayo 03 · La moneda",
     titulo: "Lanza tú la moneda",
     pista: "Pulsa los botones de izquierda a derecha y mira las dos cifras grandes.",
     lanzar: "Lanzar 1",
@@ -34,7 +33,6 @@ const T = {
     tope: "Llegaste al tope de 1 000 000 de lanzamientos.",
   },
   en: {
-    rotulo: "Lab 03 · The coin",
     titulo: "Flip the coin yourself",
     pista: "Press the buttons from left to right and watch the two big numbers.",
     lanzar: "Flip 1",
@@ -68,10 +66,9 @@ const hitos = [10, 100, 1000, 10000, 100000, 1000000];
 <figure class="moneda" data-moneda data-idioma={idioma} data-t={JSON.stringify(T)} data-pagefind-ignore="all">
   <header>
     <div class="cabecera-ensayo">
-      <p class="rotulo">{T.rotulo}</p>
+      <p class="titulo">{T.titulo}</p>
       <button type="button" data-reiniciar class="tecla reiniciar">{T.reiniciar}</button>
     </div>
-    <p class="titulo">{T.titulo}</p>
     <p class="pista">{T.pista}</p>
   </header>
 
@@ -254,6 +251,11 @@ const hitos = [10, 100, 1000, 10000, 100000, 1000000];
     padding-bottom: 12px;
     margin-bottom: 14px;
     border-bottom: 1px solid var(--line);
+  }
+  /* el título ocupa la cabecera; el botón queda a la derecha */
+  .cabecera-ensayo .titulo {
+    flex: 1 1 18ch;
+    margin: 0;
   }
   .reiniciar {
     min-block-size: 30px;

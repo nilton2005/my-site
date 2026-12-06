@@ -72,6 +72,18 @@ export const SERIES: Record<string, Serie> = {
           es: "Abrimos el archivo guardado: la cabecera, el byte nulo y el contenido, comprimidos con zlib.",
           en: "We open the stored file: the header, the null byte and the content, compressed with zlib.",
         },
+        // Lo que queda del módulo 1 (partes 6, 7, 8 y la línea de tiempo de abril de 2005)
+        ramas: [
+          {
+            titulo: { es: "¿Qué hace git add por dentro?", en: "What does git add do inside?" },
+          },
+          {
+            titulo: { es: "Lo que Git no hace: malentendidos comunes", en: "What Git doesn't do: common misconceptions" },
+          },
+          {
+            titulo: { es: "Los primeros 13 días de Git", en: "Git's first 13 days" },
+          },
+        ],
       },
       {
         orden: 3,

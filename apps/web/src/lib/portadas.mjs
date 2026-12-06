@@ -93,7 +93,7 @@ class Lienzo {
       return `<path${color(capa)}${alfa !== "1" ? ` fill-opacity="${alfa}"` : ""} d="${cmds.join("")}"/>`;
     });
     const textos = this.textos.map((t) => `<text${color(t.capa)} x="${t.x.toFixed(1)}" y="${t.y.toFixed(1)}" font-size="${t.tam}" fill-opacity="${t.alfa}" font-family="ui-monospace, Consolas, monospace" text-anchor="middle" dominant-baseline="middle">${t.str}</text>`);
-    const estilo = colores ? "" : `<style>.escena .p{fill:var(--particula)}.escena .p2{fill:var(--particula-2)}.escena .a{fill:var(--accent)}</style>`;
+    const estilo = colores ? "" : `<style>.escena .p{fill:var(--particula)}.escena .p2{fill:var(--particula-2)}.escena .a{fill:var(--accent)}:root:not([data-theme=dark]) .escena{filter:drop-shadow(0 0 .5px rgb(107 76 0/.6)) drop-shadow(0 0 .5px rgb(107 76 0/.35))}</style>`;
     return `<svg class="escena" xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${etiqueta}">` +
       estilo + paths.join("") + textos.join("") + `</svg>`;
   }

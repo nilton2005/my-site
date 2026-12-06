@@ -1,0 +1,249 @@
+/* La selva del mono: colores y trazos de las piezas que dibuja src/lib/selva.ts (corteza, hojas y plátanos). */
+.selva {
+  --corteza: #7c5934;
+  --corteza-sombra: #563b20;
+  --corteza-luz: #c29a65;
+  --corteza-corte: #d6b483;
+  --corteza-veta: #3f2a15;
+  --fruto: #f3ca47;
+  --fruto-luz: #fae282;
+  --fruto-sombra: #d6a01d;
+  --fruto-borde: #8c650d;
+  --fruto-punta: #473016;
+  --cascara-dentro: #f8e8c0;
+  --pulpa: #fdf6e2;
+  --pulpa-sombra: #e8cf96;
+}
+:root[data-theme="dark"] .selva {
+  --corteza: #8a643c;
+  --corteza-sombra: #593d21;
+  --corteza-luz: #c8a06a;
+  --corteza-corte: #cfa974;
+  --corteza-veta: #301f0e;
+  --fruto: #f3ca47;
+  --fruto-luz: #fbe48a;
+  --fruto-sombra: #cf9a19;
+  --fruto-borde: #3d2909;
+  --fruto-punta: #291a0a;
+  --cascara-dentro: #f2deb0;
+  --pulpa: #fbf0d1;
+  --pulpa-sombra: #dec180;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .selva {
+    --corteza: #8a643c;
+    --corteza-sombra: #593d21;
+    --corteza-luz: #c8a06a;
+    --corteza-corte: #cfa974;
+    --corteza-veta: #301f0e;
+    --fruto: #f3ca47;
+    --fruto-luz: #fbe48a;
+    --fruto-sombra: #cf9a19;
+    --fruto-borde: #3d2909;
+    --fruto-punta: #291a0a;
+    --cascara-dentro: #f2deb0;
+    --pulpa: #fbf0d1;
+    --pulpa-sombra: #dec180;
+  }
+}
+
+/* ── Corteza, nudos y brotes ── */
+.selva .corteza-base {
+  fill: var(--corteza);
+  stroke: var(--corteza-veta);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.selva .ramita .corteza-base,
+.selva .vertical .corteza-base {
+  stroke-width: 0.72;
+}
+.selva .corteza-sombra {
+  fill: var(--corteza-sombra);
+  opacity: 0.72;
+}
+.selva .corteza-veta {
+  fill: none;
+  stroke: var(--corteza-veta);
+  stroke-width: 0.85;
+  stroke-linecap: round;
+  opacity: 0.72;
+}
+.selva .corteza-luz {
+  fill: none;
+  stroke: var(--corteza-luz);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+.selva .vertical .corteza-luz {
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+.selva .ramita .corteza-luz,
+.selva .ramita .corteza-veta,
+.selva .vertical .corteza-veta {
+  display: none;
+}
+.selva .corteza-corte {
+  fill: var(--corteza-corte);
+  stroke: var(--corteza-veta);
+  stroke-width: 0.85;
+}
+.selva .corteza-corazon {
+  fill: var(--corteza-sombra);
+}
+/* Lo que todavía no se recorre: la rama sigue, pero seca y más tenue */
+.selva .desnuda {
+  opacity: 0.55;
+}
+.selva .nudo {
+  fill: var(--corteza-sombra);
+  stroke: var(--corteza-veta);
+  stroke-width: 0.8;
+}
+.selva .nudo-halo {
+  fill: none;
+  stroke: var(--corteza-veta);
+  stroke-width: 0.65;
+  opacity: 0.55;
+}
+.selva .cojin-rama {
+  fill: var(--corteza);
+  stroke: var(--corteza-veta);
+  stroke-width: 0.8;
+}
+
+/* ── Hojas doradas de la selva ── */
+.selva .hoja-tallo {
+  fill: none;
+  stroke: var(--corteza);
+  stroke-width: 1.45;
+  stroke-linecap: round;
+}
+.selva .hoja-lamina {
+  fill: var(--fruto);
+  stroke: var(--fruto-borde);
+  stroke-width: 0.95;
+  stroke-linejoin: round;
+}
+.selva .hoja-sombra {
+  fill: var(--fruto-sombra);
+  opacity: 0.52;
+}
+.selva .hoja-nervio {
+  fill: none;
+  stroke: var(--fruto-borde);
+  stroke-width: 0.75;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+/* ── Plátanos (entero, medio mordido y cáscara abierta) ── */
+.selva .pedicelo {
+  fill: var(--corteza);
+  stroke: var(--corteza-veta);
+  stroke-width: 0.85;
+  stroke-linejoin: round;
+}
+.selva .pedicelo-luz {
+  fill: none;
+  stroke: var(--corteza-luz);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.65;
+}
+.selva .fruto {
+  fill: var(--fruto);
+  stroke: var(--fruto-borde);
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+}
+.selva .fruto-sombra-borde {
+  fill: var(--fruto-sombra);
+  stroke: var(--fruto-borde);
+  stroke-width: 1.05;
+  stroke-linejoin: round;
+}
+.selva .fruto-sombra {
+  fill: var(--fruto-sombra);
+  opacity: 0.64;
+}
+.selva .fruto-luz {
+  fill: var(--fruto-luz);
+  opacity: 0.68;
+}
+.selva .fruto-arista {
+  fill: none;
+  stroke: var(--fruto-borde);
+  stroke-width: 0.7;
+  stroke-linecap: round;
+  opacity: 0.52;
+}
+.selva .fruto-brillo {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.56;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+.selva .fruto-punta {
+  fill: var(--fruto-punta);
+}
+.selva .cascara-dentro {
+  fill: var(--cascara-dentro);
+  stroke: var(--fruto-borde);
+  stroke-width: 0.95;
+  stroke-linejoin: round;
+}
+.selva .cascara-forro {
+  fill: var(--cascara-dentro);
+  opacity: 0.88;
+}
+.selva .pulpa {
+  fill: var(--pulpa);
+  stroke: var(--fruto-borde);
+  stroke-width: 0.95;
+  stroke-linejoin: round;
+}
+.selva .pulpa-sombra {
+  fill: none;
+  stroke: var(--pulpa-sombra);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+
+/* El que todavía nadie toca: entero y suavizado */
+.selva .nodo-fruto.proximamente {
+  opacity: 0.52;
+  filter: saturate(0.48);
+}
+
+/* Los plátanos se mecen suavemente (solo si el lector acepta movimiento) */
+@media (prefers-reduced-motion: no-preference) {
+  .selva .nodo-fruto > g {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    animation: mecerse 4.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes mecerse {
+  from {
+    rotate: -3.5deg;
+  }
+  to {
+    rotate: 3.5deg;
+  }
+}
+
+/* En claro, lo pendiente se apaga menos: sobre crema la transparencia se ve blanca y lavada */
+:root:not([data-theme="dark"]) .selva {
+  --velo: 0.42;
+}
+:root:not([data-theme="dark"]) .selva .desnuda {
+  opacity: 0.72;
+}
+:root:not([data-theme="dark"]) .selva .nodo-fruto.proximamente {
+  opacity: 0.72;
+  filter: saturate(0.62);
+}

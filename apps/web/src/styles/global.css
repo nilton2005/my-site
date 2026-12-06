@@ -317,6 +317,65 @@ kbd {
 .astro-code span {
   background-color: transparent !important;
 }
+/* Código plegado (```lang plegable): solo las primeras líneas hasta que el lector pulsa el botón */
+.codigo[data-plegable]:not([data-abierto]) .astro-code {
+  max-height: calc(14px + var(--visibles) * 1.65em);
+  padding-bottom: 0;
+  overflow-y: hidden;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 2.2em), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 2.2em), transparent);
+}
+/* Partes de la cabecera de un objeto de Git, con los mismos colores que el video «La cabecera, byte a byte»:
+   <span class="parte" data-parte="tipo|espacio|tamano|nulo|contenido">…</span> */
+.parte[data-parte] {
+  --c: var(--line-strong);
+  padding: 0.08em 0.38em;
+  border: 1.5px solid var(--c);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--c) 16%, transparent);
+  color: var(--strong);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.parte[data-parte="tipo"] { --c: #4a9ff0; }
+.parte[data-parte="espacio"] { --c: #a77ef0; }
+.parte[data-parte="tamano"] { --c: #e6b323; }
+.parte[data-parte="nulo"] { --c: #f0705c; border-style: dashed; }
+.formula-cabecera {
+  margin: 1.4em 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 2.1;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.codigo-pie {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.codigo-plegar {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+}
+.codigo-plegar:hover {
+  border-color: var(--accent);
+  color: var(--strong);
+}
 /* Numeración de líneas: ```lang lineas */
 .astro-code[data-lineas] code {
   counter-reset: linea;

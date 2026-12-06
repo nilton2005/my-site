@@ -6,6 +6,8 @@
 //   <MapaSerie serie="git-por-dentro" idioma="es" compacta />   ← solo el camino principal (portada)
 import { UI, type Idioma } from "../i18n";
 import { resolverSerie, type ItemSerie, type ParteResuelta } from "../lib/serie";
+import { giroRama, nodo, tramoVertical } from "../lib/selva";
+import "../styles/selva.css";
 
 interface Props {
   serie: string;
@@ -33,21 +35,28 @@ const tramo = (p: ParteResuelta) => (p.tramo === "publicado" ? "hecho" : "pendie
 const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "publicado") ? "hecho" : "pendiente");
 ---
 
-<div class:list={["mapa", { compacta }]}>
+<div class:list={["mapa", "selva", { compacta }]}>
   {
     leyenda && !compacta && (
       <ul class="leyenda" aria-label={t.mapa}>
-        <li><span class="muestra parte-m" aria-hidden="true" />{t.leyendaParte}</li>
-        <li><span class="muestra sub-m" aria-hidden="true" />{t.leyendaSub}</li>
-        <li><span class="muestra plan-m" aria-hidden="true" />{t.leyendaPlan}</li>
+        <li><span class="muestra" aria-hidden="true" set:html={nodo("publicado")} />{t.leyendaParte}</li>
+        <li><span class="muestra" aria-hidden="true" set:html={nodo("avance")} />{t.leyendaAvance}</li>
+        <li><span class="muestra" aria-hidden="true" set:html={nodo("proximamente")} />{t.leyendaPlan}</li>
+        <li><span class="muestra sub-m" aria-hidden="true" set:html={nodo("publicado")} />{t.leyendaSub}</li>
       </ul>
     )
   }
   <ol class="tronco">
     {
-      partes.map((p) => (
+      partes.map((p, i) => (
         <li class:list={["parte", p.estado, { activa: activa(p) }]} data-tramo={tramo(p)}>
-          <span class="punto" aria-hidden="true" />
+          {/* La liana que baja hasta la parte siguiente: firme si ese tramo ya se recorrió, tenue si no */}
+          {i < partes.length - 1 && (
+            <span class="liana" aria-hidden="true">
+              <Fragment set:html={tramoVertical(i, tramo(p) === "hecho")} />
+            </span>
+          )}
+          <span class="punto" aria-hidden="true" set:html={nodo(p.estado)} />
           <div class="contenido">
             <p class="num">{t.parte} {String(p.orden).padStart(2, "0")}</p>
             <p class="titulo">
@@ -59,11 +68,11 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
           {
             !compacta && p.ramas.length > 0 && (
               <div class="subs" data-rama={ramaViva(p)}>
-                <svg class="giro" viewBox="0 0 30 26" aria-hidden="true"><path d="M1 0 C1 15 29 10 29 26" /></svg>
+                <span class="giro-wrap" aria-hidden="true" set:html={giroRama("salida", ramaViva(p) === "hecho")} />
                 <ul>
                   {p.ramas.map((r) => (
                     <li class:list={["sub", r.estado, { activa: esActual(r) }]}>
-                      <span class="sub-punto" aria-hidden="true" />
+                      <span class="sub-punto" aria-hidden="true" set:html={nodo(r.estado)} />
                       <span class="sub-texto">
                         <span class="sub-rotulo">{t.subarticulo}</span>
                         {r.url ? <a href={r.url} aria-current={esActual(r) ? "page" : undefined}>{r.titulo}</a> : <span class="sub-titulo">{r.titulo}</span>}
@@ -72,7 +81,7 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
                     </li>
                   ))}
                 </ul>
-                <svg class="giro vuelta" viewBox="0 0 30 26" aria-hidden="true"><path d="M29 0 C29 15 1 10 1 26" /></svg>
+                <span class="giro-wrap vuelta" aria-hidden="true" set:html={giroRama("vuelta", ramaViva(p) === "hecho")} />
               </div>
             )
           }
@@ -105,46 +114,41 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
   .parte:last-child {
     padding-bottom: 0;
   }
-  /* el tramo de línea que baja desde el nodo hasta el siguiente */
-  .parte::before {
-    content: "";
+  /* la liana que baja desde el nodo hasta el siguiente */
+  .liana {
     position: absolute;
-    left: 14px;
-    top: 22px;
+    left: 0;
+    top: 24px;
     bottom: -2px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--trazo);
+    width: 30px;
+    pointer-events: none;
   }
-  .parte[data-tramo="pendiente"]::before {
-    background: repeating-linear-gradient(to bottom, var(--pendiente) 0 6px, transparent 6px 11px);
+  .liana :global(svg) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
   }
-  .parte:last-child::before {
-    display: none;
-  }
-
   .punto {
     z-index: 1;
-    box-sizing: border-box;
-    width: 18px;
-    height: 18px;
-    margin: 3px 0 0 6px;
-    border: 3px solid var(--trazo);
-    border-radius: 50%;
-    background: var(--trazo);
+    display: block;
+    width: 24px;
+    height: 30px;
+    margin: -2px 0 0 3px;
   }
-  .parte.proximamente .punto {
-    border-color: var(--pendiente);
-    background: var(--page);
+  .punto :global(svg),
+  .sub-punto :global(svg),
+  .muestra :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
-  .parte.borrador .punto,
-  .parte.avance .punto {
-    border-style: dashed;
-    border-color: var(--trazo);
-    background: var(--page);
+  .parte.publicado .punto {
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand) 40%, transparent));
   }
   .parte.activa .punto {
-    box-shadow: 0 0 0 5px var(--accent-soft);
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--brand) 75%, transparent));
   }
 
   .num {
@@ -204,22 +208,28 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
   .subs {
     grid-column: 1 / -1;
     margin-top: 14px;
-    --lane: var(--trazo);
+    --lane: var(--corteza);
   }
   .subs[data-rama="pendiente"] {
     --lane: var(--pendiente);
   }
-  .giro {
+  .giro-wrap {
     display: block;
-    width: 30px;
+    width: 34px;
     height: 26px;
-    margin-left: 15px; /* arranca en el centro de la línea principal */
+    margin-left: 15px; /* arranca en el centro de la liana principal */
+  }
+  .giro-wrap :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .giro-wrap :global(.giro.pendiente) {
     fill: none;
     stroke: var(--lane);
-    stroke-width: 3;
+    stroke-width: 4;
     stroke-linecap: round;
-  }
-  .subs[data-rama="pendiente"] .giro {
     stroke-dasharray: 5 6;
   }
   .subs ul {
@@ -232,12 +242,12 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
   .subs ul::before {
     content: "";
     position: absolute;
-    left: 43px;
+    left: 42.5px;
     top: -1px;
     bottom: -1px;
-    width: 3px;
-    border-radius: 2px;
-    background: var(--lane);
+    width: 4.5px;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--corteza-luz), var(--corteza) 45%, var(--corteza-sombra));
   }
   .subs[data-rama="pendiente"] ul::before {
     background: repeating-linear-gradient(to bottom, var(--pendiente) 0 6px, transparent 6px 11px);
@@ -250,26 +260,13 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
   }
   .sub-punto {
     position: absolute;
-    left: 38px;
-    top: 10px;
-    box-sizing: border-box;
-    width: 13px;
-    height: 13px;
-    border: 3px solid var(--lane);
-    border-radius: 50%;
-    background: var(--lane);
-  }
-  .sub.proximamente .sub-punto {
-    border-color: var(--pendiente);
-    background: var(--page);
-  }
-  .sub.borrador .sub-punto,
-  .sub.avance .sub-punto {
-    border-style: dashed;
-    background: var(--page);
+    left: 37px;
+    top: 9px;
+    width: 18px;
+    height: 18px;
   }
   .sub.activa .sub-punto {
-    box-shadow: 0 0 0 4px var(--accent-soft);
+    filter: drop-shadow(0 0 5px color-mix(in srgb, var(--brand) 70%, transparent));
   }
   .sub-texto {
     display: flex;
@@ -314,40 +311,19 @@ const ramaViva = (p: ParteResuelta) => (p.ramas.some((r) => r.estado === "public
   }
   .muestra {
     flex: none;
-    box-sizing: border-box;
-    width: 30px;
-    height: 14px;
     display: inline-block;
+    width: 22px;
+    height: 22px;
   }
-  .parte-m {
-    border-radius: 999px;
-    background: linear-gradient(var(--accent), var(--accent)) center / 100% 3px no-repeat;
-    position: relative;
-  }
-  .parte-m::after {
-    content: "";
-    position: absolute;
-    left: 6px;
-    top: -2px;
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-  .sub-m {
-    background: radial-gradient(circle at 15px 7px, var(--accent) 0 5px, transparent 5.5px), linear-gradient(var(--accent), var(--accent)) center / 100% 3px no-repeat;
-  }
-  .plan-m {
-    background: repeating-linear-gradient(to right, var(--pendiente) 0 6px, transparent 6px 11px) center / 100% 3px no-repeat;
+  .muestra.sub-m {
+    width: 16px;
+    margin-inline: 3px;
   }
 
   /* ── versión compacta (portada): solo el camino principal ── */
   .compacta .parte {
     grid-template-columns: 30px 1fr;
     padding-bottom: 14px;
-  }
-  .compacta .parte::before {
-    top: 20px;
   }
   .compacta .contenido {
     display: flex;

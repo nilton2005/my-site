@@ -60,11 +60,21 @@ const volver = u ? (u.parte.url ? `${u.parte.url}#pausa` : undefined) : undefine
           </p>
           <a class="glifo" href={mapa} aria-label={t.verMapa} title={t.verMapa}>
             <svg width={ancho} height={alto} viewBox={`0 0 ${ancho} ${alto}`} aria-hidden="true">
-              {nodos.slice(1).map((n, i) => (
-                <line x1={nodos[i]!.x} y1="9" x2={n.x} y2="9" class:list={["tramo", { hecho: n.p.estado === "publicado" }]} />
-              ))}
+              {nodos.slice(1).map((n, i) => {
+                const x1 = nodos[i]!.x;
+                const ym = i % 2 === 0 ? 6.6 : 11.4;
+                return (
+                  <path
+                    d={`M${x1} 9 Q${(x1 + n.x) / 2} ${ym} ${n.x} 9`}
+                    class:list={["tramo", { hecho: n.p.estado === "publicado" }]}
+                  />
+                );
+              })}
               {nodos.map((n) => (
-                <circle cx={n.x} cy="9" r={n.actual ? 5 : 3.4} class:list={["nodo", n.p.estado, { aqui: n.actual }]} />
+                <g>
+                  <circle cx={n.x} cy="9" r={n.actual ? 5.2 : 3.3} class:list={["nodo", n.p.estado, { aqui: n.actual }]} />
+                  {n.actual && <circle cx={n.x} cy="9" r="2.1" class="nodo-centro" />}
+                </g>
               ))}
             </svg>
           </a>
@@ -186,8 +196,10 @@ const volver = u ? (u.parte.url ? `${u.parte.url}#pausa` : undefined) : undefine
     filter: drop-shadow(0 0 4px var(--accent-soft));
   }
   .tramo {
+    fill: none;
     stroke: var(--line-strong);
     stroke-width: 1.8;
+    stroke-linecap: round;
     stroke-dasharray: 2.5 2.5;
   }
   .tramo.hecho {
@@ -209,8 +221,11 @@ const volver = u ? (u.parte.url ? `${u.parte.url}#pausa` : undefined) : undefine
     fill: var(--page);
   }
   .nodo.aqui {
-    stroke-width: 2.6;
+    stroke-width: 2.1;
     fill: var(--page);
+  }
+  .nodo-centro {
+    fill: var(--accent);
   }
 
   /* ── pie: único siguiente paso claro ── */

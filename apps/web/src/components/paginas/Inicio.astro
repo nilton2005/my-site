@@ -1,13 +1,14 @@
 ---
-import { Image } from "astro:assets";
 import Base from "../../layouts/Base.astro";
 import HeroMono from "../HeroMono.astro";
-import MapaSerie from "../MapaSerie.astro";
 import { AUTHOR, PERFILES, SITE } from "../../config";
 import { idiomaDe, otroIdioma, RUTAS, UI } from "../../i18n";
-import { fechaIso, fechaLarga, getArticulos, urlDe } from "../../lib/diario";
+import { fechaIso, fechaLarga, getArticulos, minutosDeLectura, urlDe } from "../../lib/diario";
 import { portadaBanner } from "../../lib/portadas.mjs";
-import { urlSerie } from "../../series";
+import { resolverSerie } from "../../lib/serie";
+import { nodo, ramaHorizontal, tramoVertical } from "../../lib/selva";
+import "../../styles/selva.css";
+import { SERIES, urlSerie } from "../../series";
 
 const idioma = idiomaDe(Astro.currentLocale);
 const t = UI[idioma].inicio;
@@ -18,7 +19,19 @@ const publicados = (await getArticulos(idioma)).filter((a) => !a.data.avance);
 const principales = publicados.filter((a) => !a.data.rama);
 const subarticulos = publicados.filter((a) => !!a.data.rama);
 const [destacado] = principales.length ? principales : publicados;
-const portadaDestacado = destacado && !destacado.data.imagen ? portadaBanner(destacado.id) : null;
+// La portada de cada artículo es su escena de partículas (lib/portadas.mjs), no la figura del frontmatter.
+const portadaDestacado = destacado ? portadaBanner(destacado.id) : null;
+const minutos = destacado ? minutosDeLectura(destacado.body) : 0;
+const partes = await resolverSerie("git-por-dentro", idioma);
+// La rama de verdad: se dibuja al compilar; cada parte cuelga como un plátano más o menos comido.
+const rama = ramaHorizontal(partes.map((p) => p.estado));
+const hiloSerie = SERIES["git-por-dentro"].hilo[idioma];
+const ordenDestacado = destacado?.data.serie?.orden;
+// Subartículos en el orden del plan de la serie, cada uno con su escena.
+const porId = new Map(subarticulos.map((a) => [a.id, a]));
+const ramas = partes.flatMap((p) => p.ramas).flatMap((r) => (r.id && porId.has(r.id) ? [porId.get(r.id)!] : []));
+// El video del .git/objects tiene textos en español: solo se ofrece en la portada en español.
+const video = idioma === "es" ? { src: "/video/donde-esta-git-objects.mp4", poster: "/video/donde-esta-git-objects.jpg" } : null;
 
 // Números reales del diario, calculados al compilar (se muestran como línea sutil, no como tarjeta aislada).
 const figuras = Object.keys(import.meta.glob("../figuras/*.astro")).length;
@@ -78,43 +91,141 @@ const jsonLd = {
     <HeroMono />
   </section>
 
-  <section class="contenedor lectura" aria-label={t.resumen}>
-    {
-      destacado && (
-        <article class="celda destacado">
-          {destacado.data.imagen ? (
-            <Image
-              class="portada"
-              src={destacado.data.imagen}
-              alt={destacado.data.imagenAlt ?? ""}
-              widths={[480, 760, 1200]}
-              sizes="(min-width: 860px) 540px, 100vw"
-              loading="eager"
-            />
-          ) : portadaDestacado ? (
-            <div class="portada portada-escena" aria-hidden="true" set:html={portadaDestacado} />
-          ) : (
-            <img class="portada" src={`/og/${destacado.id}.png`} alt="" width="1200" height="630" loading="eager" />
-          )}
+  {
+    destacado && (
+      <section class="contenedor bloque" aria-labelledby="t-empieza">
+        <p class="rotulo cabeza" id="t-empieza">{t.empieza}</p>
+        <article class="destacado">
+          <div class="escena" aria-hidden="true">
+            {portadaDestacado ? <Fragment set:html={portadaDestacado} /> : <img src={`/og/${destacado.id}.png`} alt="" width="1200" height="630" />}
+          </div>
           <div class="texto">
             <p class="rotulo">
-              {t.ultimo} · <time datetime={fechaIso(destacado.data.fecha)}>{fechaLarga(destacado.data.fecha, idioma)}</time>
+              {ordenDestacado && <span class="chip">{t.serie} · {String(ordenDestacado).padStart(2, "0")}</span>}
+              <time datetime={fechaIso(destacado.data.fecha)}>{fechaLarga(destacado.data.fecha, idioma)}</time>
             </p>
             <h2>
               <a href={urlDe(destacado)}>{destacado.data.titulo}</a>
             </h2>
-            <p>{destacado.data.descripcion}</p>
+            <p class="descripcion">{destacado.data.descripcion}</p>
+            <p class="pie-destacado">
+              <span class="boton-editorial boton-primario">
+                {t.leerArticulo} <span class="flecha" aria-hidden="true">→</span>
+              </span>
+              <span class="minutos">{minutos} {t.minutos}</span>
+            </p>
           </div>
         </article>
-      )
-    }
+      </section>
+    )
+  }
 
-    <div class="celda serie">
-      <p class="rotulo"><a href={urlSerie("git-por-dentro", idioma)}>{t.rotuloSerie} · {t.serie}</a></p>
-      <MapaSerie serie="git-por-dentro" idioma={idioma} compacta soloActivas />
-      <p class="resumen-diario">{resumenDiario}</p>
-      <p class="ver-mapa"><a href={urlSerie("git-por-dentro", idioma)}>{UI[idioma].serie.abrirMapa} →</a></p>
-    </div>
+  <section class="contenedor bloque" aria-labelledby="t-recorrido">
+    <header class="encabezado">
+      <p class="rotulo">{t.recorrido} · {t.serie}</p>
+      <h2 id="t-recorrido">{t.recorridoTitulo}</h2>
+      <p class="bajada">{hiloSerie}</p>
+    </header>
+    <ol class="recorrido selva" style={`--columnas:${partes.length + 1}`}>
+      {/* Escritorio: una sola rama cruza la fila; cada parte cuelga arriba o abajo de su nodo */}
+      <li class="banda" role="none" aria-hidden="true" set:html={rama.svg} />
+      {
+        partes.map((p, i) => {
+          const lista = p.estado === "publicado" && p.url;
+          return (
+            <li
+              class:list={["paso", i % 2 ? "abajo" : "arriba", { lista, ultimo: i === partes.length - 1 }]}
+              style={`--col:${i + 1}`}
+            >
+              {/* Móvil: la rama baja en vertical, un tramo por parte */}
+              <span class="liana" aria-hidden="true" set:html={tramoVertical(i, p.estado === "publicado")} />
+              <span class="nodo" aria-hidden="true" set:html={nodo(p.estado)} />
+              <span class="num" aria-hidden="true">{String(p.orden).padStart(2, "0")}</span>
+              {lista ? <a href={p.url}>{p.titulo}</a> : <span class="titulo">{p.titulo}</span>}
+              {!lista && <span class="estado">{t.enCamino}</span>}
+            </li>
+          );
+        })
+      }
+    </ol>
+    <p class="ver-mapa"><a href={urlSerie("git-por-dentro", idioma)}>{UI[idioma].serie.abrirMapa} →</a></p>
+  </section>
+
+  {
+    video && (
+      <section class="contenedor bloque doble" aria-labelledby="t-video">
+        <div class="video-texto">
+          <p class="rotulo">{t.videoRotulo}</p>
+          <h2 id="t-video">{t.videoTitulo}</h2>
+          <p class="bajada">{t.videoTexto}</p>
+        </div>
+        <video class="video" controls playsinline muted preload="none" poster={video.poster} width="1280" height="720" aria-label={t.videoTitulo}>
+          <source src={video.src} type="video/mp4" />
+        </video>
+      </section>
+    )
+  }
+
+  {
+    ramas.length > 0 && (
+      <section class="contenedor bloque" aria-labelledby="t-profundizar">
+        <header class="encabezado">
+          <p class="rotulo">{t.profundizar}</p>
+          <h2 id="t-profundizar">{t.profundizarTitulo}</h2>
+        </header>
+        <ul class="ramas">
+          {ramas.map((r) => {
+            const escena = portadaBanner(r.id);
+            return (
+              <li class="rama">
+                {escena && <div class="mini" aria-hidden="true" set:html={escena} />}
+                <h3>
+                  <a href={urlDe(r)}>{r.data.titulo}</a>
+                </h3>
+                <p>{r.data.descripcion}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="contenedor bloque" aria-labelledby="t-como">
+    <header class="encabezado">
+      <p class="rotulo">{t.como}</p>
+      <h2 id="t-como" class="sr-only">{t.como}</h2>
+    </header>
+    <ul class="pilares">
+      {
+        t.pilares.map((p) => (
+          <li>
+            <span class="marca" aria-hidden="true">{p.marca}</span>
+            <h3>{p.titulo}</h3>
+            <p>{p.texto}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="resumen-diario">{resumenDiario}</p>
+  </section>
+
+  <section class="contenedor bloque" aria-labelledby="t-despues">
+    <header class="encabezado">
+      <p class="rotulo">{t.despues}</p>
+      <h2 id="t-despues">{t.despuesTitulo}</h2>
+    </header>
+    <ul class="temas">
+      {
+        t.temas.map((tema) => (
+          <li>
+            <h3>{tema.titulo}</h3>
+            <p>{tema.texto}</p>
+            <span class="estado">{t.enCamino}</span>
+          </li>
+        ))
+      }
+    </ul>
   </section>
 
   <section class="contenedor sobre-mi" aria-label={t.quien}>
@@ -126,7 +237,7 @@ const jsonLd = {
       </ul>
     </div>
 
-    <div class="celda ahora">
+    <div class="ahora">
       <h3>{t.ahora}</h3>
       <ul>
         {t.ahoraLista.map((item) => <li set:html={item} />)}
@@ -149,7 +260,7 @@ const jsonLd = {
     z-index: 1;
     min-inline-size: 0;
   }
-  /* En pantallas angostas el mono baja debajo del texto */
+  /* En pantallas angostas Monkya baja debajo del texto */
   @media (max-width: 760px) {
     .heroe {
       grid-template-columns: 1fr;
@@ -299,101 +410,402 @@ const jsonLd = {
     }
   }
 
-  /* Bloque 1: Lectura (último artículo + serie activa) */
-  .lectura {
-    display: grid;
-    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
-    gap: 16px;
-    align-items: stretch;
+  /* Secciones de la portada: rótulo mono + título serif, con aire entre una y otra */
+  .bloque {
+    margin-block-start: clamp(56px, 8vw, 96px);
   }
-  .celda {
+  .cabeza {
+    margin: 0 0 14px;
+  }
+  .encabezado {
+    max-inline-size: 60ch;
+    margin-block-end: 24px;
+  }
+  .encabezado .rotulo,
+  .video-texto .rotulo {
+    margin: 0 0 8px;
+  }
+  .bloque h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.6rem, 3vw, 2.1rem);
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+  .bajada {
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .sr-only {
+    position: absolute !important;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Empieza aquí: escena grande + texto, toda la tarjeta enlaza */
+  .destacado {
     position: relative;
-    padding: 22px 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     border: 1px solid var(--line);
-    border-radius: 16px;
+    border-radius: 20px;
     background: var(--surface);
     overflow: hidden;
     transition: border-color 0.25s var(--ease);
   }
-  .celda:hover {
+  .destacado:hover {
     border-color: var(--line-strong);
   }
-  .celda .rotulo {
-    margin: 0 0 12px;
-    font-size: 12px;
-  }
-  .celda p:not(.rotulo) {
-    margin: 0 0 10px;
-    font-size: 15.5px;
-  }
-  .celda strong {
-    color: var(--strong);
-  }
-  .celda ul,
-  .celda ol {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .destacado {
-    display: flex;
-    flex-direction: column;
-    padding: 0;
-  }
-  .portada {
-    inline-size: 100%;
-    block-size: auto;
-    aspect-ratio: 1200 / 630;
-    object-fit: cover;
-    border-bottom: 1px solid var(--line);
-  }
-  .portada-escena {
+  .escena {
     display: grid;
     place-items: center;
-    padding: 8px;
-    background: var(--page);
+    min-block-size: 300px;
+    padding: 12px;
+    border-inline-end: 1px solid var(--line);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--brand) 9%, transparent), transparent), var(--page);
   }
-  .portada-escena :global(svg) {
+  .escena :global(svg),
+  .escena img {
     display: block;
     inline-size: 100%;
-    block-size: 100%;
+    block-size: auto;
   }
   .destacado .texto {
-    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(22px, 3.5vw, 40px);
+  }
+  .destacado .rotulo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 14px;
+  }
+  .chip {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
   .destacado h2 {
-    margin: 0 0 8px;
-    font-size: 1.45rem;
+    font-size: clamp(1.7rem, 3.2vw, 2.3rem);
   }
   .destacado h2 a {
     text-decoration: none;
   }
-  /* toda la tarjeta lleva al artículo */
   .destacado h2 a::after {
     content: "";
     position: absolute;
     inset: 0;
   }
-
-  .serie {
-    display: flex;
-    flex-direction: column;
+  .descripcion {
+    margin: 14px 0 0;
+    font-size: 16.5px;
+    line-height: 1.6;
   }
-  .resumen-diario {
-    margin: auto 0 0 !important;
-    padding-block-start: 16px;
-    font: 500 12.5px / 1.5 var(--font-mono) !important;
+  .pie-destacado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin: 26px 0 0;
+  }
+  .destacado:hover .flecha {
+    translate: 3px 0;
+  }
+  .minutos {
+    font: 500 13px / 1 var(--font-mono);
     color: var(--muted);
   }
+
+  /* El recorrido: una rama de verdad cruza la fila (lib/selva.ts) y cada parte cuelga de su nodo,
+     alternando arriba y abajo para que los títulos tengan dos columnas de ancho */
+  .recorrido {
+    display: grid;
+    grid-template-columns: repeat(var(--columnas), minmax(0, 1fr));
+    grid-template-rows: auto auto auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .banda {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    margin-inline: -6px 0;
+  }
+  .banda :global(svg) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+  }
+  .paso {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    grid-column: var(--col) / span 2;
+    /* el texto arranca sobre su nodo: 22 de cada 100 de una columna = 11 % de las dos que ocupa */
+    padding-inline: calc(11% - 4px) 12px;
+  }
+  .paso.arriba {
+    grid-row: 1;
+    align-self: end;
+    padding-block-end: 4px;
+  }
+  .paso.abajo {
+    grid-row: 3;
+    align-self: start;
+    padding-block-start: 6px;
+  }
+  /* la línea fina que une el texto con su nodo */
+  .paso::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: calc(11% - 3px);
+    inline-size: 1px;
+    background: linear-gradient(var(--line-strong), transparent);
+  }
+  .paso.arriba::before {
+    inset-block: 4px -14px;
+    background: linear-gradient(transparent, var(--line-strong));
+  }
+  .paso.abajo::before {
+    inset-block: -18px 30%;
+  }
+  .liana,
+  .nodo {
+    display: none;
+  }
+  .paso .num {
+    font: 500 12px / 1 var(--font-mono);
+    letter-spacing: 0.08em;
+    color: var(--muted);
+  }
+  .paso a,
+  .paso .titulo {
+    font-family: var(--font-serif);
+    font-size: 1.12rem;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .paso a {
+    color: var(--strong);
+    text-decoration-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    text-underline-offset: 3px;
+  }
+  .paso a:hover {
+    color: var(--accent);
+  }
+  .paso .titulo {
+    color: var(--muted);
+  }
+  .estado {
+    font: 500 11px / 1 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    opacity: 0.75;
+  }
   .ver-mapa {
-    margin: 8px 0 0 !important;
+    margin: 8px 0 0;
     font-size: 14.5px;
     font-weight: 600;
   }
-  .celda .rotulo a {
-    color: inherit;
+
+  /* Antes de leer: video corto + texto */
+  .doble {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    align-items: center;
+    gap: clamp(20px, 4vw, 48px);
+  }
+  .video {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line-strong);
+    border-radius: 16px;
+    background: #070604;
+  }
+
+  /* Para profundizar: tarjetas con la escena de cada subartículo */
+  .ramas,
+  .pilares,
+  .temas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .rama {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.25s var(--ease), translate 0.25s var(--ease);
+  }
+  .rama:hover {
+    border-color: var(--line-strong);
+    translate: 0 -2px;
+  }
+  .mini {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 9;
+    padding: 6px;
+    border-bottom: 1px solid var(--line);
+    background: var(--page);
+  }
+  .mini :global(svg) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .rama h3 {
+    margin: 16px 18px 6px;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+  .rama h3 a {
     text-decoration: none;
+  }
+  .rama h3 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .rama:hover h3 a {
+    color: var(--accent);
+  }
+  .rama p {
+    margin: 0 18px 18px;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  /* Cómo está hecho: tres ideas, poca letra */
+  .pilares li {
+    padding: 22px 22px 20px;
+    border-top: 1px solid var(--line-strong);
+  }
+  .marca {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 34px;
+    block-size: 34px;
+    margin-block-end: 14px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 600 16px / 1 var(--font-mono);
+  }
+  .pilares h3,
+  .temas h3 {
+    margin: 0 0 6px;
+    font-size: 1.02rem;
+  }
+  .pilares p,
+  .temas p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+  .resumen-diario {
+    margin: 18px 0 0;
+    font: 500 12.5px / 1.5 var(--font-mono);
+    color: var(--muted);
+  }
+
+  /* Después de Git: tarjetas punteadas, todavía no existen */
+  .temas li {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 20px 22px;
+    border: 1px dashed var(--line-strong);
+    border-radius: 16px;
+  }
+  .temas .estado {
+    margin-block-start: 12px;
+  }
+
+  @media (max-width: 860px) {
+    .destacado,
+    .doble {
+      grid-template-columns: 1fr;
+    }
+    .escena {
+      min-block-size: 0;
+      border-inline-end: 0;
+      border-block-end: 1px solid var(--line);
+    }
+    /* en móvil la rama baja en vertical: un tramo de liana por parte, con su nodo */
+    .recorrido {
+      display: block;
+    }
+    .banda {
+      display: none;
+    }
+    .paso,
+    .paso.arriba,
+    .paso.abajo {
+      min-block-size: 92px;
+      padding: 0 0 22px 46px;
+    }
+    .paso::before {
+      display: none;
+    }
+    .liana {
+      display: block;
+      position: absolute;
+      inset: 26px auto -4px 4px;
+      inline-size: 30px;
+    }
+    .liana :global(svg) {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+    .ultimo .liana {
+      mask-image: linear-gradient(#000 30%, transparent);
+    }
+    .nodo {
+      display: block;
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 7px;
+      inline-size: 28px;
+      block-size: 32px;
+    }
+    .nodo :global(svg) {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+    }
+    .ramas,
+    .pilares,
+    .temas {
+      grid-template-columns: 1fr;
+    }
   }
 
   /* Bloque 2: Sobre mí (separado visualmente de la lectura para no mezclar intenciones) */
@@ -402,8 +814,8 @@ const jsonLd = {
     grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
     gap: 24px 32px;
     align-items: start;
-    margin-block-start: 48px;
-    padding-block-start: 36px;
+    margin-block-start: clamp(56px, 8vw, 96px);
+    padding-block-start: 40px;
     border-top: 1px solid var(--line);
   }
   .bio-bloque h2 {
@@ -417,6 +829,17 @@ const jsonLd = {
   }
   .bio-bloque strong {
     color: var(--strong);
+  }
+  .ahora {
+    padding: 22px 24px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+  }
+  .ahora ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .ahora h3 {
     margin: 0 0 12px;
@@ -458,7 +881,6 @@ const jsonLd = {
   }
 
   @media (max-width: 780px) {
-    .lectura,
     .sobre-mi {
       grid-template-columns: 1fr;
     }

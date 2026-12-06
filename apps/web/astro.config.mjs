@@ -22,7 +22,7 @@ const error404EnIngles = {
 // https://docs.astro.build/en/reference/configuration-reference/
 export default defineConfig({
   // URL pública: la usan el sitemap, el RSS, las URLs canónicas y las imágenes de Open Graph.
-  site: "https://niltontaco.pages.dev",
+  site: "https://my-site-nilton-taco.pages.dev",
   // Todas las URLs terminan en "/" (así las sirve Cloudflare Pages): una sola URL canónica por página.
   trailingSlash: "always",
   build: { format: "directory" },

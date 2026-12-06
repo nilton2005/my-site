@@ -60,10 +60,14 @@ const { description = t.sitio.descripcion, image = new URL(RUTAS[idioma].og, Ast
     </script>
     {
       import.meta.env.PROD && (
-        <script is:inline define:vars={{ sitio: new URL(Astro.site ?? "https://niltontaco.pages.dev").hostname }}>
-          // GoatCounter: visitas sin cookies. Solo en el sitio publicado; en localhost y en las vistas previas de cada
-          // rama no se carga, así las pruebas no ensucian las cifras. Los eventos de lectura: scripts/medir-lectura.ts.
-          if (location.hostname === sitio) {
+        <script is:inline>
+          // GoatCounter: visitas sin cookies. Se carga en el sitio publicado, sea cual sea su dirección; no en localhost
+          // ni en las vistas previas de cada rama de Cloudflare Pages (<rama>.<proyecto>.pages.dev, con un nivel más que
+          // <proyecto>.pages.dev), así las pruebas no ensucian las cifras. Eventos de lectura: scripts/medir-lectura.ts.
+          const host = location.hostname;
+          const local = host === "localhost" || host === "[::1]" || /^[\d.]+$/.test(host) || host.endsWith(".local");
+          const vistaPrevia = host.endsWith(".pages.dev") && host.split(".").length > 3;
+          if (!local && !vistaPrevia) {
             const gc = document.createElement("script");
             gc.async = true;
             gc.src = "https://gc.zgo.at/count.js";

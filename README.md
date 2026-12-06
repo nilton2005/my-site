@@ -1,4 +1,4 @@
-# niltontaco.pages.dev
+# my-site-nilton-taco.pages.dev
 
 Sitio personal de **Nilton Taco**: quién soy y un diario técnico sobre cómo funcionan por dentro las
 herramientas de backend, con figuras interactivas.
@@ -175,7 +175,7 @@ Conecta el repositorio de GitHub en *Workers & Pages → Create → Pages → Co
 
 | Ajuste | Valor |
 | --- | --- |
-| Nombre del proyecto | `niltontaco` → `niltontaco.pages.dev` |
+| Nombre del proyecto | `my-site-nilton-taco` → `my-site-nilton-taco.pages.dev` |
 | Rama de producción | `main` |
 | Framework preset | None |
 | Build command | `pnpm build` |
@@ -190,7 +190,7 @@ Al final de cada artículo hay un racimo de 5 plátanos (`components/Platanos.as
 
 ### Analítica (GoatCounter)
 
-Las visitas y la lectura se miden con [GoatCounter](https://nilton.goatcounter.com), sin cookies ni servidor propio. El script se carga en `layouts/Base.astro` solo en el sitio publicado (`niltontaco.pages.dev`): en `pnpm dev` y en las vistas previas de cada rama no se carga, así las pruebas no ensucian las cifras.
+Las visitas y la lectura se miden con [GoatCounter](https://nilton.goatcounter.com), sin cookies ni servidor propio. El script se carga en `layouts/Base.astro` en el sitio publicado, sea cual sea su dirección: no se carga en `localhost` ni en las vistas previas de cada rama (`<rama>.<proyecto>.pages.dev`), así las pruebas no ensucian las cifras.
 
 Además de las visitas, cada artículo envía dos eventos (`scripts/medir-lectura.ts`), una sola vez por navegador y artículo:
 

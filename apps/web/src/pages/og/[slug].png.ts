@@ -94,7 +94,7 @@ export const GET: APIRoute = async ({ props }) => {
       "div",
       { ...fila, height: 32, fontFamily: "Mono", fontSize: 22 },
       h("div", { alignItems: "center" }, { type: "img", props: { src: LOGO, width: 40, height: 38, style: { marginRight: 14 } } }, h("div", { color: BANANA, textTransform: "uppercase", letterSpacing: 2 }, serie)),
-      h("div", { color: PAPEL }, "niltontaco.pages.dev"),
+      h("div", { color: PAPEL }, "my-site-nilton-taco.pages.dev"),
     ),
     h(
       "div",

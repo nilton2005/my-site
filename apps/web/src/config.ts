@@ -1,6 +1,6 @@
 // Datos del sitio en un solo lugar. Los textos de cada idioma están en i18n.ts.
 export const SITE = {
-  url: "https://niltontaco.pages.dev",
+  url: "https://my-site-nilton-taco.pages.dev",
   name: "Nilton Taco",
 } as const;
 

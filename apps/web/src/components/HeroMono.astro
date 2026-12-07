@@ -40,28 +40,6 @@ const t = UI[idiomaDe(Astro.currentLocale)].inicio;
     inline-size: 100%;
     isolation: isolate;
   }
-  .mono::before {
-    content: "";
-    position: absolute;
-    inset: 4% 2% 8%;
-    z-index: -1;
-    border-radius: 50%;
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--brand) 16%, transparent) 0%,
-      color-mix(in srgb, var(--brand) 5%, transparent) 52%,
-      transparent 100%
-    );
-    pointer-events: none;
-  }
-  :global(:root[data-theme="dark"]) .mono::before {
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--brand) 11%, transparent) 0%,
-      color-mix(in srgb, var(--brand) 3%, transparent) 54%,
-      transparent 100%
-    );
-  }
   .escenario {
     position: absolute;
     inset: 0;

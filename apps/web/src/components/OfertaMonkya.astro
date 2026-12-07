@@ -1,0 +1,132 @@
+---
+// Oferta de Monkya al final de cada artículo: quien lo termina me escribe por LinkedIn, me cuenta con sus palabras
+// cómo lo entendió en una reunión corta y recibe un descuento. Así compruebo que de verdad lo leyó y lo entendió, y el
+// blog manda tráfico a mi perfil. Los datos (porcentaje, minutos, condiciones) están en OFERTA, en config.ts.
+// El clic se cuenta en GoatCounter como el evento oferta/clic/<artículo>.
+//
+//   <OfertaMonkya clave="donde-guarda-git" titulo="Dónde guarda Git tu código" />
+import { AUTHOR, OFERTA } from "../config";
+import { idiomaDe } from "../i18n";
+
+interface Props {
+  clave: string;
+  titulo: string;
+}
+const { clave, titulo } = Astro.props;
+const idioma = idiomaDe(Astro.currentLocale);
+const { empresa, porcentaje, minutos } = OFERTA;
+
+const T = {
+  es: {
+    rotulo: `Oferta de ${empresa}`,
+    titulo: "¿Terminaste el artículo? Cuéntame cómo lo entendiste",
+    texto: `${empresa} hace polos de alta calidad para directivos, CEOs y el equipo core de startups, y prendas para eventos de tecnología, como los de las comunidades de desarrolladores GDG. Si llegaste hasta aquí, escríbeme por LinkedIn y cuéntame con tus palabras cómo entendiste el artículo, en una reunión de ${minutos} minutos. Te doy ${porcentaje} % de descuento.`,
+    boton: "Escribirme por LinkedIn",
+    pista: `Dime en el mensaje qué artículo leíste: «${titulo}».`,
+  },
+  en: {
+    rotulo: `Offer from ${empresa}`,
+    titulo: "Did you finish the article? Tell me how you understood it",
+    texto: `${empresa} makes high-quality polo shirts for executives, CEOs and the core team of startups, and apparel for tech events, like the ones GDG developer communities hold. If you made it this far, message me on LinkedIn and tell me in your own words how you understood the article, in a ${minutos}-minute meeting. I'll give you ${porcentaje}% off.`,
+    boton: "Message me on LinkedIn",
+    pista: `Tell me in the message which article you read: “${titulo}”.`,
+  },
+}[idioma];
+const condiciones = OFERTA.condiciones[idioma];
+---
+
+{
+  OFERTA.activa && AUTHOR.linkedin && (
+    <section class="oferta" aria-labelledby="oferta-titulo">
+      <p class="rotulo">
+        <img src="/monkya-logo.png" alt="" width="22" height="21" decoding="async" />
+        {T.rotulo}
+      </p>
+      <h2 id="oferta-titulo">{T.titulo}</h2>
+      <p>{T.texto}</p>
+      <div class="acciones">
+        <a
+          class="boton-editorial boton-primario"
+          href={AUTHOR.linkedin}
+          target="_blank"
+          rel="noopener"
+          data-oferta
+          data-clave={clave}
+          data-titulo={titulo}
+        >
+          {T.boton}
+        </a>
+        <span class="pista">{T.pista}</span>
+      </div>
+      {condiciones && <p class="condiciones">{condiciones}</p>}
+    </section>
+  )
+}
+
+<style>
+  .oferta {
+    margin: 0 0 28px;
+    padding: 20px 22px 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .oferta p {
+    margin: 0;
+  }
+  .rotulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font: 600 12px / 1.4 var(--font-mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .rotulo img {
+    display: block;
+  }
+  h2 {
+    margin: 10px 0 8px;
+    color: var(--strong);
+    font-family: var(--font-serif);
+    font-size: 1.35rem;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+  .oferta > p:not(.rotulo):not(.condiciones) {
+    max-width: 62ch;
+    line-height: 1.6;
+  }
+  .acciones {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin-top: 16px;
+  }
+  .pista {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .condiciones {
+    margin-top: 12px !important;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+</style>
+
+<script>
+  // Cuenta el clic como evento en GoatCounter (si no está cargado, no pasa nada).
+  for (const enlace of document.querySelectorAll<HTMLAnchorElement>("[data-oferta]")) {
+    enlace.addEventListener("click", () => {
+      window.goatcounter?.count?.({
+        path: `oferta/clic/${enlace.dataset.clave}`,
+        title: `Clic en la oferta: ${enlace.dataset.titulo}`,
+        event: true,
+      });
+    });
+  }
+</script>

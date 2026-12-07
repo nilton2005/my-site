@@ -4,6 +4,17 @@ export const SITE = {
   name: "Nilton Taco",
 } as const;
 
+// La oferta del final de cada artículo (components/OfertaMonkya.astro). Cambia aquí el porcentaje, los minutos o las
+// condiciones; con `activa: false` el bloque desaparece de todos los artículos.
+export const OFERTA = {
+  activa: true,
+  empresa: "Monkya",
+  porcentaje: 50,
+  minutos: 15,
+  // Cupos, prendas incluidas, vigencia… Si está vacío, no se muestra ninguna línea de condiciones.
+  condiciones: { es: "Hasta 10 cupos al mes. Una prenda para eventos por persona.", en: "Up to 10 spots a month. One event garment per person." },
+} as const;
+
 export const AUTHOR = {
   name: "Nilton Taco",
   fullName: "Nilton Huayroccacya Taco",

@@ -6,6 +6,7 @@ import AudioResumen, { type HitoAudio } from "../components/AudioResumen.astro";
 import Indice from "../components/Indice.astro";
 import MapaSerie from "../components/MapaSerie.astro";
 import Portada from "../components/Portada.astro";
+import OfertaMonkya from "../components/OfertaMonkya.astro";
 import Platanos from "../components/Platanos.astro";
 import UbicacionSerie from "../components/UbicacionSerie.astro";
 import { AUTHOR, PERFILES, SITE } from "../config";
@@ -179,6 +180,7 @@ const jsonLd = {
     }
     <footer class="cierre" data-pagefind-ignore>
       <Platanos clave={idioma === "es" ? articulo.id : (articulo.data.traduccion ?? articulo.id)} />
+      <OfertaMonkya clave={idioma === "es" ? articulo.id : (articulo.data.traduccion ?? articulo.id)} titulo={titulo} />
       {etiquetas.length > 0 && (
         <ul class="etiquetas" aria-label={t.etiquetas}>
           {etiquetas.map((etiqueta) => <li>{etiqueta}</li>)}
